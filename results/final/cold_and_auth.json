@@ -1,0 +1,58 @@
+{
+ "note": "Cold restore: one smoke request per endpoint through the public HTTPS URL with photo 01, after the containers had stopped (restored from the GPU memory snapshot). Auth: one request with a wrong token per URL via curl.",
+ "cold_restore": {
+  "Final12": {
+   "end_to_end": 27.1,
+   "until_ready": 16.0,
+   "inference": 8.6,
+   "phases": {
+    "encode_text": 0.066,
+    "decode": 1.004,
+    "denoise_and_other": 7.531
+   },
+   "cold": true,
+   "error": null
+  },
+  "FinalTurbo8": {
+   "end_to_end": 21.1,
+   "until_ready": 9.1,
+   "inference": 6.46,
+   "phases": {
+    "encode_text": 0.062,
+    "decode": 0.884,
+    "denoise_and_other": 5.51
+   },
+   "cold": true,
+   "error": null
+  }
+ },
+ "auth_check": {
+  "Final12": {
+   "response": {
+    "error": "unauthorized"
+   },
+   "http_status": 200,
+   "seconds": 10.1
+  },
+  "FinalTurbo8": {
+   "response": {
+    "error": "unauthorized"
+   },
+   "http_status": 200,
+   "seconds": 9.9
+  },
+  "note": "Rejected, but with HTTP 200 and only after a GPU container restored (the token is checked inside the H100 container)."
+ },
+ "first_cold_start_building_snapshot": {
+  "Final12": {
+   "end_to_end": 150.1,
+   "until_ready": 139.9,
+   "inference": 8.62
+  },
+  "FinalTurbo8": {
+   "end_to_end": 133.0,
+   "until_ready": 123.4,
+   "inference": 6.38
+  }
+ }
+}

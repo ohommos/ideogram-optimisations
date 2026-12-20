@@ -51,6 +51,17 @@ input photo next to its outputs and compares each output with that stage's basel
 | stage-13-split-encoder | Qwen in its own container (fallback L4 / A10G / L40S, got A10), image model alone on H100, both cold-started in parallel (`split_app.py`) | **H100 memory 35.1 -> 18.8 GB** (snapshot ~26 GB). Cold request 15.8-19.9 s end to end (image container ready 5.8-6.9 s, encoder 5.4-9.3 s), but waiting for the text costs 1.6-5 s (Modal call overhead; encoding itself 0.05 s), so **no latency gain yet**. Output rounding only vs stage 9 (mean 0.22/255). $0.012-0.026 per request. Total $1.27 (incl. a first attempt that got no L4) |
 | stage-14-cpu-encoder | Lossless bf16 encoder on a Modal CPU container, 8 cores (`cpu_encoder_app.py`) | **~3 s per typical prompt** (0.17 s per token; 7.6-12.5 s for 45-73 tokens) vs 0.03 s on the GPU. Modal's hosts showed no AMX / AVX-512 BF16. CPU only makes sense on an AMX Xeon (untested, outside Modal). $0.09 |
 
+## Final deployment (app `ideogram46-final`, `final_app.py`)
+
+Two standalone endpoints, one H100 each, text encoder in the same container, all lossless stages 5-10, GPU snapshots, 2 s idle, password in the JSON body (`token`, Modal secret `ideogram-api`). 20 freely licensed photos (`final-photos/manifest.json`) through each on one warm container; report in `results/final/` and https://claude.ai/artifact/3MYgYBtWZfik2ZaS6toeCy.
+
+| Endpoint | Warm 2K edit median (min-max) | Cold restore end to end | Batch 1 / 2 / 3 / 4, s per image | Peak GPU GB (batch 1-4) |
+|---|---|---|---|---|
+| `Final12` (12 steps, no LoRA) | 6.95 s (6.78-12.47) | 27.1 s | 6.83 / 6.81 / 6.78 / 6.75 | 44.5 / 53.9 / 63.3 / 71.3 |
+| `FinalTurbo8` (TurboTime, 8 steps, non-commercial) | 4.82 s (4.67-8.67) | 21.1 s | 4.79 / 4.72 / 4.63 / 4.61 | same |
+
+Batching gains under 4%. Snapshot build (first cold start): 150 s / 133 s. A wrong token is refused only inside the GPU container (~10 s).
+
 ### Where a 2K edit's time goes now (stage 9, H100)
 
 | Phase | 12 steps | Turbo 8 |
