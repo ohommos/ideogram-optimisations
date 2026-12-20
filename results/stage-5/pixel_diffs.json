@@ -1,0 +1,32 @@
+{
+  "original_4_vs_maskfree_sdpa_4": {
+    "mean": 0.0,
+    "max": 0,
+    "identical": true
+  },
+  "maskfree_sdpa_4_vs_maskfree_best_4": {
+    "mean": 0.0,
+    "max": 0,
+    "identical": true
+  },
+  "maskfree_best_4_vs_compiled_4": {
+    "mean": 0.214,
+    "max": 40,
+    "identical": false
+  },
+  "original_12_vs_optimized_12": {
+    "mean": 0.214,
+    "max": 10,
+    "identical": false
+  },
+  "original_12_vs_turbo_4": {
+    "mean": 1.733,
+    "max": 58,
+    "identical": false
+  },
+  "optimized_12_vs_turbo_4": {
+    "mean": 1.705,
+    "max": 57,
+    "identical": false
+  }
+}

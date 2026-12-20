@@ -1,4 +1,4 @@
-"""Stage 10: four small lossless options, each switchable for A/B timing.
+"""Stage 11: four small lossless options, each switchable for A/B timing.
 
 ROWS (idea 4): the text-feature projection (RMSNorm over 53,248 features + a 53,248 -> 4,608
   Linear) runs on the text rows only instead of every row of the packed sequence (~15k at 2K,

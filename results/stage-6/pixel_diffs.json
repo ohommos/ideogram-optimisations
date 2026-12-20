@@ -1,0 +1,27 @@
+{
+  "turbo_4_rerun_vs_whole_default_4": {
+    "mean": 0.221,
+    "max": 9,
+    "identical": false
+  },
+  "whole_default_4_vs_whole_reduce_overhead_4": {
+    "mean": 0.0,
+    "max": 0,
+    "identical": true
+  },
+  "turbo_8_vs_whole_default_8": {
+    "mean": 0.232,
+    "max": 13,
+    "identical": false
+  },
+  "whole_default_8_vs_whole_reduce_overhead_8": {
+    "mean": 0.0,
+    "max": 0,
+    "identical": true
+  },
+  "turbo_8_vs_turbo_4_rerun": {
+    "mean": 1.972,
+    "max": 47,
+    "identical": false
+  }
+}

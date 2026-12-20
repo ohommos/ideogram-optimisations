@@ -1,9 +1,9 @@
-"""Stage 10 test: ideas 3-6 (stage10_opts.py) on top of the stage-9 stack.
+"""Stage 11 test: ideas 3-6 (stage11_opts.py) on top of the stage-9 stack.
 
-A separate Modal app (ideogram46-stage10), so the live app and its snapshots are untouched.
+A separate Modal app (ideogram46-stage10: the name it ran under, kept so its history matches), so the live app and its snapshots are untouched.
 One H100 container, one function call, no deploy:
 
-  modal run stage10_app.py --image results/stage-6/input.jpg \
+  modal run stage11_app.py --image results/stage-6/input.jpg \
     --prompt "make the jacket bright red, keep everything else the same"
 
 Baseline in every stage = the stage-9 stack: mask-free attention, FlashAttention 3, per-block
@@ -12,7 +12,7 @@ torch.compile, cached projections, last-block skip, text trim, fast snapback.
 test only: non-commercial licence): baseline, all three, and all three with the blocks
 recompiled in max-autotune mode. Each stage: a 1-step warm-up (recompiles where needed), then
 `reps` timed runs, the fastest reported. Saves images, summary.json and pixel differences
-under results/stage-10/.
+under results/stage-11/.
 """
 
 from __future__ import annotations
@@ -38,7 +38,7 @@ image = (
   .pip_install("kernels")
 )
 for _name in ("engine.py", "turbo_opt.py", "small_wins.py", "text_trim.py", "fast_snapback.py",
-              "stage10_opts.py"):
+              "stage11_opts.py"):
   image = image.add_local_file(os.path.join(HERE, _name), f"/root/{_name}")
 
 
@@ -62,7 +62,7 @@ def _install_fa3() -> None:
 
 @app.function(image=image, gpu="H100", volumes={WEIGHTS_ROOT: weights}, timeout=1800,
               scaledown_window=2)
-def stage10(image_b64: str, prompt: str, seed: int = 7, reps: int = 2) -> dict:
+def stage11(image_b64: str, prompt: str, seed: int = 7, reps: int = 2) -> dict:
   import time
   import traceback
 
@@ -70,20 +70,20 @@ def stage10(image_b64: str, prompt: str, seed: int = 7, reps: int = 2) -> dict:
 
   import fast_snapback
   import small_wins
-  import stage10_opts
+  import stage11_opts
   import text_trim
   import turbo_opt
   from engine import Engine
 
   out: dict = {"torch": str(torch.__version__)}
-  engine = Engine(f"{WEIGHTS_ROOT}/bf16", "h100-bf16-stage10")
+  engine = Engine(f"{WEIGHTS_ROOT}/bf16", "h100-bf16-stage11")
   pipe = engine.pipe
   transformer = pipe.conditional_transformer
   turbo_opt.instrument(pipe)        # times text encoding and VAE decode
   text_trim.install(pipe)           # after instrument: the timing then covers the trimmed call
   fast_snapback.install()
   small_wins.install(pipe)
-  stage10_opts.install(pipe)       # all options start off
+  stage11_opts.install(pipe)       # all options start off
   turbo_opt.patch_attention(transformer)
   backend = "sdpa"
   try:
@@ -103,7 +103,7 @@ def stage10(image_b64: str, prompt: str, seed: int = 7, reps: int = 2) -> dict:
   out["warmup_seconds"] = round(time.time() - started, 1)
 
   def stage(key: str, steps: int, rows: bool, fuse: bool, vae: bool) -> None:
-    stage10_opts.ROWS, stage10_opts.FUSE, stage10_opts.VAE = rows, fuse, vae
+    stage11_opts.ROWS, stage11_opts.FUSE, stage11_opts.VAE = rows, fuse, vae
     small_wins.clear()
     try:
       started = time.time()
@@ -138,26 +138,26 @@ def stage10(image_b64: str, prompt: str, seed: int = 7, reps: int = 2) -> dict:
     from PIL import Image
 
     raw = b64.b64decode(out["base_12"]["images"][0])
-    out["png_test"] = stage10_opts.png_seconds(Image.open(_io.BytesIO(raw)).convert("RGB"))
+    out["png_test"] = stage11_opts.png_seconds(Image.open(_io.BytesIO(raw)).convert("RGB"))
   except Exception as error:  # noqa: BLE001
     out["png_test_error"] = f"{type(error).__name__}: {error}"
   out["turbo_merge"] = turbo_opt.merge_lora(transformer, f"{WEIGHTS_ROOT}/turbo/{TURBO_LORA_FILE}")
-  stage10_opts.build_fused(transformer)  # w13 again, from the merged weights
+  stage11_opts.build_fused(transformer)  # w13 again, from the merged weights
   stage("base_turbo_8", 8, False, False, False)
   stage("all_turbo_8", 8, True, True, True)
   try:
     started = time.time()
-    out["autotune"] = stage10_opts.autotune_blocks(transformer)
+    out["autotune"] = stage11_opts.autotune_blocks(transformer)
     stage("autotune_turbo_8", 8, True, True, True)
     out["autotune_compile_seconds"] = round(time.time() - started, 1)
   except Exception as error:  # noqa: BLE001
     out["autotune_error"] = f"{type(error).__name__}: {error}"
-  stage10_opts.ROWS = stage10_opts.FUSE = stage10_opts.VAE = False
+  stage11_opts.ROWS = stage11_opts.FUSE = stage11_opts.VAE = False
   return out
 
 
 @app.local_entrypoint()
-def main(image: str, prompt: str, out_dir: str = "results/stage-10", reps: int = 2) -> None:
+def main(image: str, prompt: str, out_dir: str = "results/stage-11", reps: int = 2) -> None:
   import base64
   import io
   import json
@@ -169,7 +169,7 @@ def main(image: str, prompt: str, out_dir: str = "results/stage-10", reps: int =
   folder = pathlib.Path(out_dir)
   folder.mkdir(parents=True, exist_ok=True)
   data = pathlib.Path(image).read_bytes()
-  result = stage10.remote(base64.b64encode(data).decode(), prompt, reps=reps)
+  result = stage11.remote(base64.b64encode(data).decode(), prompt, reps=reps)
   pixels = {}
   for key, value in result.items():
     if isinstance(value, dict) and "images" in value:
