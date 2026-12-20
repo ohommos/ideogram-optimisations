@@ -311,6 +311,9 @@ def main() -> None:
   ap.add_argument("--skip-speed", action="store_true")
   args = ap.parse_args()
   token = os.environ.get("HF_TOKEN")
+  if not token:
+    from huggingface_hub import get_token
+    token = get_token()  # ~/.cache/huggingface/token after `hf auth login`
   if args.threads:
     torch.set_num_threads(args.threads)
   torch.manual_seed(0)
