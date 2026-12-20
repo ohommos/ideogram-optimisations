@@ -25,8 +25,9 @@ def _load_image(source: str):
     with urllib.request.urlopen(source, timeout=30) as response:  # noqa: S310
       data = response.read()
   else:
-    if "," in source and source.startswith("data:"):
-      source = source.split(",", 1)[1]
+    head, sep, tail = source.partition(",")
+    if sep and head.endswith(";base64"):  # strip a browser-style URL prefix
+      source = tail
     data = base64.b64decode(source)
   return Image.open(io.BytesIO(data)).convert("RGB")
 
@@ -60,7 +61,7 @@ def _gray_data_url(width: int, height: int) -> str:
 
   buffer = io.BytesIO()
   Image.new("RGB", (width, height), (128, 128, 128)).save(buffer, format="PNG")
-  return "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode()
+  return base64.b64encode(buffer.getvalue()).decode()  # raw base64; _load_image accepts it
 
 
 def warm_up(engine) -> float:
@@ -108,8 +109,17 @@ class Engine:
     self.load_seconds = round(time.time() - started, 1)
     self.served = 0
     self.container_ready_unix = 0.0
+    self.default_steps = 12
+    self.build_report: dict[str, Any] | None = None
     self.gpu_name = torch.cuda.get_device_name(0)
     self.gpu_total_gb = round(torch.cuda.get_device_properties(0).total_memory / 1e9, 1)
+
+  def _phases(self, total: float) -> dict[str, float] | None:
+    timings = dict(getattr(self.pipe, "_timings", {}) or {})
+    if not timings:
+      return None
+    timings["denoise_and_other"] = round(total - sum(timings.values()), 3)
+    return timings
 
   def run(self, req: dict[str, Any]) -> dict[str, Any]:
     import torch
@@ -120,7 +130,7 @@ class Engine:
     batch = int(req.get("batch", 1))
     if not 1 <= batch <= MAX_BATCH:
       return {"error": f"batch must be 1 to {MAX_BATCH}"}
-    steps = int(req.get("steps", 12))
+    steps = int(req.get("steps") or self.default_steps)
     if not 1 <= steps <= 50:
       return {"error": "steps must be 1 to 50"}
     seed = req.get("seed")
@@ -189,6 +199,8 @@ class Engine:
       "peak_memory_note": "PyTorch peak allocated memory during this request",
       "cold_start": first_request,
       "model_load_seconds": self.load_seconds if first_request else 0,
+      "phase_seconds": self._phases(seconds),
+      "build_report": self.build_report if first_request else None,
       "container_ready_unix": self.container_ready_unix,
       "request_start_unix": started,
     }

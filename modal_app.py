@@ -12,7 +12,7 @@ the four `generate` HTTPS endpoints below with a shared token.
 
 One-time setup (from this folder):
   modal secret create huggingface HF_TOKEN=hf_...          # token that accepted the Ideogram licenses
-  modal secret create ideogram-api API_TOKEN=<long random string, same as on the VPS>
+  modal secret create ideogram-api API_TOKEN=[long random string, same as on the VPS]
   modal run modal_app.py::download                          # fills the weights volume, CPU only
   modal deploy modal_app.py
 
@@ -40,6 +40,8 @@ PIPELINE_REPOS = {
   "fp8": "ideogram-ai/Ideogram-4.6-dev-fp8",
   "nf4": "ideogram-ai/Ideogram-4.6-dev-nf4",
 }
+TURBO_REPO = "akhaliq/Ideogram-4.6-dev-TurboTime"   # community LoRA, NON-COMMERCIAL licence
+TURBO_LORA_FILE = "ideogram_4_turbotime_v1.safetensors"  # fused-QKV layout, matches Ideogram's own module names
 COMFY_REPO = "ideogram-ai/Ideogram-4.6-dev-Comfy"
 COMFY_FILES = [
   "diffusion_models/ideogram_4.6_int8_convrot.safetensors",
@@ -47,13 +49,20 @@ COMFY_FILES = [
   "vae/flux2-vae.safetensors",
 ]
 
-pipeline_image = (
+pipeline_base = (
   modal.Image.debian_slim(python_version="3.12")
   .apt_install("git", "libgl1", "libglib2.0-0")
   .pip_install("torch>=2.11", "torchvision")
   .pip_install(f"git+https://github.com/ideogram-oss/ideogram4.6@{IDEOGRAM_COMMIT}")
   .pip_install("fastapi[standard]")
+)
+pipeline_image = pipeline_base.add_local_file(os.path.join(HERE, "engine.py"), "/root/engine.py")
+
+turbo_image = (
+  pipeline_base
+  .apt_install("build-essential")  # C compiler for Triton / torch.compile
   .add_local_file(os.path.join(HERE, "engine.py"), "/root/engine.py")
+  .add_local_file(os.path.join(HERE, "turbo_opt.py"), "/root/turbo_opt.py")
 )
 
 comfy_image = (
@@ -87,7 +96,10 @@ def download(which: str = "bf16,fp8,nf4,int8") -> None:
 
   token = os.environ["HF_TOKEN"]
   for name in which.split(","):
-    if name == "int8":
+    if name == "turbo":
+      print(f"Downloading {TURBO_REPO}/{TURBO_LORA_FILE} ...")
+      hf_hub_download(TURBO_REPO, TURBO_LORA_FILE, local_dir=f"{WEIGHTS_ROOT}/turbo", token=token)
+    elif name == "int8":
       for path in COMFY_FILES:
         print(f"Downloading {COMFY_REPO}/{path} ...")
         hf_hub_download(COMFY_REPO, path, local_dir=f"{WEIGHTS_ROOT}/int8", token=token)
@@ -206,11 +218,10 @@ class Nf4:
 class Int8:
   @modal.enter(snap=True)
   def load(self) -> None:
-    from engine import warm_up
     from engine_comfy import ComfyEngine
 
+    # No 2K warm-up here: it crashed ComfyUI's CUDA context during snapshot creation.
     self.engine = ComfyEngine(f"{WEIGHTS_ROOT}/int8", "h100-int8")
-    warm_up(self.engine)
 
   @modal.enter(snap=False)
   def restored(self) -> None:
@@ -227,11 +238,172 @@ class Int8:
     return self.engine.run(req)
 
 
+def _time_2k(engine, steps: int) -> float:
+  result = engine.run({"prompt": "a lighthouse on a cliff at sunset, photo", "width": 2048,
+                       "height": 2048, "steps": steps, "seed": 11})
+  if "error" in result:
+    raise RuntimeError(result["error"])
+  return result["inference_seconds"]
+
+
+@app.cls(image=turbo_image, **GPU_DEFAULTS)
+class Bf16Opt:
+  """bf16, 12 steps, no LoRA. Lossless speedups (mask-free fastest attention, compiled
+  blocks) are applied and warmed up at 2K before the snapshot, so a restore comes back
+  fully optimised."""
+
+  @modal.enter(snap=True)
+  def load(self) -> None:
+    import time
+
+    import torch
+
+    import turbo_opt
+    from engine import Engine, warm_up
+
+    self.engine = Engine(f"{WEIGHTS_ROOT}/bf16", "h100-bf16-opt")
+    report = {"weights_load_seconds": self.engine.load_seconds}
+    report.update(turbo_opt.optimize(self.engine.pipe, lora_path=None))
+    started = time.time()
+    warm_up(self.engine)  # compiles at 1024, 2048 and 2K-edit shapes
+    report["compile_and_warmup_seconds"] = round(time.time() - started, 1)
+    report["optimized_2k_12step_seconds"] = _time_2k(self.engine, 12)
+    torch.cuda.synchronize()
+    torch.cuda.empty_cache()
+    self.engine.served = 0
+    self.engine.build_report = report
+    print("build report:", report)
+
+  @modal.enter(snap=False)
+  def restored(self) -> None:
+    import time
+
+    self.engine.container_ready_unix = time.time()
+
+  @modal.fastapi_endpoint(method="POST")
+  def generate(self, req: dict) -> dict:
+    return _authorized_run(self.engine, req)
+
+  @modal.method()
+  def run(self, req: dict) -> dict:
+    return self.engine.run(req)
+
+
+@app.function(image=turbo_image, gpu=GPU, volumes={WEIGHTS_ROOT: weights}, timeout=1500)
+def compare(image_b64: str, prompt: str, seed: int = 7, turbo: bool = True) -> dict:
+  """One-off functional check and speed breakdown on a real photo, same seed throughout.
+
+  Stages, each adding one change (4-step runs are for timing only, 12-step runs are the
+  images to compare):
+    original_4 / original_12   stock Ideogram code
+    maskfree_sdpa_4            + no attention mask, PyTorch's default attention kernel
+    maskfree_best_4            + fastest attention kernel measured on this GPU
+    compiled_4 / optimized_12  + torch.compile of the 34 blocks
+    turbo_4                    + TurboTime LoRA merged (4 steps, non-commercial LoRA)
+  """
+  import time
+
+  import torch
+
+  import turbo_opt
+  from engine import Engine, warm_up
+
+  engine = Engine(f"{WEIGHTS_ROOT}/bf16", "h100-bf16-compare")
+  pipe = engine.pipe
+  transformer = pipe.conditional_transformer
+  torch.backends.cudnn.benchmark = True
+  turbo_opt.instrument(pipe)  # per-phase timings for every stage
+  req = {"prompt": prompt, "images": [image_b64], "long_side": 2048, "seed": seed}
+  out: dict = {"weights_load_seconds": engine.load_seconds, "gpu": torch.cuda.get_device_name(0)}
+  engine.run({**req, "steps": 1})  # CUDA warm-up so the first timing is fair
+  out["original_4"] = engine.run({**req, "steps": 4})
+  out["original_12"] = engine.run({**req, "steps": 12})
+
+  turbo_opt.patch_attention(transformer)
+  turbo_opt.BACKEND = "sdpa"
+  out["maskfree_sdpa_4"] = engine.run({**req, "steps": 4})
+
+  out["attention_benchmark"] = turbo_opt.pick_attention_backend()
+  out["maskfree_best_4"] = engine.run({**req, "steps": 4})
+
+  out.update(turbo_opt.compile_blocks(transformer))
+  started = time.time()
+  warm_up(engine)
+  engine.run({**req, "steps": 1})  # this photo's exact shape
+  out["compile_and_warmup_seconds"] = round(time.time() - started, 1)
+  out["compiled_4"] = engine.run({**req, "steps": 4})
+  out["optimized_12"] = engine.run({**req, "steps": 12})
+
+  if turbo:
+    out["turbo_merge"] = turbo_opt.merge_lora(transformer, f"{WEIGHTS_ROOT}/turbo/{TURBO_LORA_FILE}")
+    out["turbo_4"] = engine.run({**req, "steps": 4})
+  return out
+
+
+@app.local_entrypoint()
+def run_compare(image: str, prompt: str, out_dir: str = "results/compare", turbo: bool = True) -> None:
+  """modal run modal_app.py::run_compare --image photo.jpg --prompt "..."
+  Saves the input, every stage's output, summary.json and an index.html side-by-side page."""
+  import base64
+  import html
+  import json
+  import pathlib
+
+  folder = pathlib.Path(out_dir)
+  folder.mkdir(parents=True, exist_ok=True)
+  data = pathlib.Path(image).read_bytes()
+  input_name = "input" + pathlib.Path(image).suffix.lower()
+  (folder / input_name).write_bytes(data)
+  result = compare.remote(base64.b64encode(data).decode(), prompt, turbo=turbo)
+  summary, rows = {}, []
+  for key, value in result.items():
+    if isinstance(value, dict) and "images" in value:
+      ext = value.get("format", "jpeg").replace("jpeg", "jpg")
+      (folder / f"{key}.{ext}").write_bytes(base64.b64decode(value.pop("images")[0]))
+      value["file"] = f"{key}.{ext}"
+      rows.append((key, value))
+    summary[key] = value
+  (folder / "summary.json").write_text(json.dumps(summary, indent=2))
+  esc = html.escape
+
+  def el(tag, inner="", **attrs):
+    """Build one HTML element (tags assembled here to keep the source tag-free)."""
+    attr = "".join(f' {k}="{esc(str(v))}"' for k, v in attrs.items())
+    return "\x3c" + tag + attr + ">" + inner + "\x3c/" + tag + ">"
+
+  def card(src, caption):
+    return el("figure", "\x3c" + f'img src="{esc(src)}">' + el("figcaption", esc(caption)))
+
+  cards = [card(input_name, "input")]
+  for key, value in rows:
+    if key.endswith("_12") or key == "turbo_4":
+      cards.append(card(value["file"], f"{key}: {value.get('inference_seconds')} s"))
+  head_row = el("tr", "".join(el("th", h) for h in ("stage", "steps", "seconds", "phases", "peak GPU GB")))
+  body_rows = "".join(
+    el("tr", "".join(el("td", esc(str(c))) for c in (
+      k, v.get("steps"), v.get("inference_seconds"), json.dumps(v.get("phase_seconds")),
+      v.get("peak_gpu_memory_gb"))))
+    for k, v in rows)
+  css = ("body{font-family:system-ui;margin:24px} .g{display:grid;"
+         "grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px} "
+         "figure img{width:100%;border:1px solid #ccc;border-radius:6px} "
+         "td,th{border:1px solid #ddd;padding:4px 8px;font-size:13px} table{border-collapse:collapse}")
+  extra = {k: v for k, v in summary.items() if not isinstance(v, dict) or "file" not in v}
+  page = ("\x3c!doctype html>" + "\x3cmeta charset=\"utf-8\">" + el("title", "bf16 optimisation check")
+          + el("style", css) + el("h1", "bf16 optimisation check")
+          + el("p", el("b", "Prompt: ") + esc(prompt)) + el("div", "".join(cards), **{"class": "g"})
+          + el("h2", "Timings") + el("table", head_row + body_rows)
+          + el("pre", esc(json.dumps(extra, indent=2))))
+  (folder / "index.html").write_text(page)
+  print(json.dumps(summary, indent=2))
+
+
 TARGETS = {
   "h100-bf16": (Bf16, "bf16, full precision (reference)"),
   "h100-fp8": (Fp8, "fp8, weight-only (Ideogram code)"),
   "h100-int8": (Int8, "int8 (ComfyUI)"),
   "h100-nf4": (Nf4, "nf4, 4-bit (Ideogram code)"),
+  "h100-bf16-opt": (Bf16Opt, "bf16, 12 steps, optimised (fast attention + compiled)"),
 }
 
 
@@ -254,23 +426,29 @@ def smoke(target: str = "h100-bf16", size: int = 1024, image_url: str = "") -> N
 
 
 @app.local_entrypoint()
-def coldstart(targets: str = "h100-bf16,h100-fp8,h100-nf4,h100-int8") -> None:
-  """Time one request end to end (container start included) per target, 2048 px text-to-image.
-  Stop the app's containers first (modal container stop ...) so each call is a cold start."""
+def coldstart(targets: str = "h100-bf16,h100-fp8,h100-nf4,h100-int8", repeat: int = 1) -> None:
+  """Time requests end to end (container start included) per target, 2048 px text-to-image.
+  Stop the app's containers first (modal container stop -y ...) so the first call is cold;
+  with --repeat 2 the second call shows warm speed."""
+  import json
   import time
 
-  req = {"prompt": "a street poster that says HELLO SITRA in bold red letters, photo",
-         "width": 2048, "height": 2048, "seed": int(time.time())}  # 2K; new seed: no ComfyUI cache hit
   for target in targets.split(","):
-    started = time.time()
     deployed = modal.Cls.from_name(APP_NAME, TARGETS[target][0].__name__)  # the deployed app, not a temporary copy
-    result = deployed().run.remote(req)
-    total = time.time() - started
-    result.pop("images", None)
-    ready = result.get("container_ready_unix") or 0
-    begun = result.get("request_start_unix") or 0
-    print(f"{target}: end_to_end={total:.1f}s "
-          f"until_container_ready={ready - started:.1f}s "   # finding a machine + snapshot restore
-          f"ready_to_request={begun - ready:.1f}s "
-          f"inference={result.get('inference_seconds')}s "
-          f"model_load={result.get('model_load_seconds')}s error={result.get('error')}")
+    for attempt in range(repeat):
+      req = {"prompt": "a street poster that says HELLO SITRA in bold red letters, photo",
+             "width": 2048, "height": 2048, "seed": int(time.time())}  # new seed: no cache hit
+      started = time.time()
+      result = deployed().run.remote(req)
+      total = time.time() - started
+      result.pop("images", None)
+      ready = result.get("container_ready_unix") or 0
+      begun = result.get("request_start_unix") or 0
+      print(f"{target} #{attempt + 1}: end_to_end={total:.1f}s "
+            f"until_container_ready={ready - started:.1f}s "   # finding a machine + snapshot restore
+            f"ready_to_request={begun - ready:.1f}s "
+            f"inference={result.get('inference_seconds')}s steps={result.get('steps')} "
+            f"peak_gpu_gb={result.get('peak_gpu_memory_gb')} gpu={result.get('gpu')} "
+            f"phases={result.get('phase_seconds')} error={result.get('error')}")
+      if result.get("build_report"):
+        print(f"{target} build_report: {json.dumps(result['build_report'])}")
