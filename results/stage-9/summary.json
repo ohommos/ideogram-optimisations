@@ -1,0 +1,461 @@
+{
+  "torch": "2.16.0+cu132",
+  "weights_load_seconds": 74.6,
+  "attention": "fa3",
+  "warmup_seconds": 15.4,
+  "base_12": {
+    "endpoint": "h100-bf16-stage9",
+    "gpu": "NVIDIA H100 80GB HBM3",
+    "gpu_memory_gb": 85.0,
+    "weights": "bf16 (Ideogram pipeline)",
+    "format": "jpeg",
+    "width": 1344,
+    "height": 2048,
+    "batch": 1,
+    "steps": 12,
+    "seed": 7,
+    "reference_count": 1,
+    "reference_sizes": [
+      [
+        1344,
+        2048
+      ]
+    ],
+    "inference_seconds": 7.64,
+    "seconds_per_image": 7.64,
+    "peak_gpu_memory_gb": 44.48,
+    "peak_memory_note": "PyTorch peak allocated memory during this request",
+    "cold_start": false,
+    "model_load_seconds": 0,
+    "phase_seconds": {
+      "encode_text": 0.692,
+      "decode": 0.193,
+      "denoise_and_other": 6.431,
+      "snapback": 0.32
+    },
+    "build_report": null,
+    "container_ready_unix": 0.0,
+    "request_start_unix": 1797780793.2517557,
+    "rep_seconds": [
+      8.24,
+      7.64
+    ],
+    "config": {
+      "text_trim": false,
+      "fast_snapback": false,
+      "attention": "fa3",
+      "cache": true,
+      "skip_last": true
+    },
+    "file": "base_12.jpg"
+  },
+  "trim_12": {
+    "endpoint": "h100-bf16-stage9",
+    "gpu": "NVIDIA H100 80GB HBM3",
+    "gpu_memory_gb": 85.0,
+    "weights": "bf16 (Ideogram pipeline)",
+    "format": "jpeg",
+    "width": 1344,
+    "height": 2048,
+    "batch": 1,
+    "steps": 12,
+    "seed": 7,
+    "reference_count": 1,
+    "reference_sizes": [
+      [
+        1344,
+        2048
+      ]
+    ],
+    "inference_seconds": 6.96,
+    "seconds_per_image": 6.96,
+    "peak_gpu_memory_gb": 44.48,
+    "peak_memory_note": "PyTorch peak allocated memory during this request",
+    "cold_start": false,
+    "model_load_seconds": 0,
+    "phase_seconds": {
+      "encode_text": 0.029,
+      "decode": 0.193,
+      "denoise_and_other": 6.422,
+      "snapback": 0.318
+    },
+    "build_report": null,
+    "container_ready_unix": 0.0,
+    "request_start_unix": 1797780800.9438746,
+    "rep_seconds": [
+      6.96,
+      6.96
+    ],
+    "config": {
+      "text_trim": true,
+      "fast_snapback": false,
+      "attention": "fa3",
+      "cache": true,
+      "skip_last": true
+    },
+    "file": "trim_12.jpg"
+  },
+  "snap_12": {
+    "endpoint": "h100-bf16-stage9",
+    "gpu": "NVIDIA H100 80GB HBM3",
+    "gpu_memory_gb": 85.0,
+    "weights": "bf16 (Ideogram pipeline)",
+    "format": "jpeg",
+    "width": 1344,
+    "height": 2048,
+    "batch": 1,
+    "steps": 12,
+    "seed": 7,
+    "reference_count": 1,
+    "reference_sizes": [
+      [
+        1344,
+        2048
+      ]
+    ],
+    "inference_seconds": 7.54,
+    "seconds_per_image": 7.54,
+    "peak_gpu_memory_gb": 44.48,
+    "peak_memory_note": "PyTorch peak allocated memory during this request",
+    "cold_start": false,
+    "model_load_seconds": 0,
+    "phase_seconds": {
+      "encode_text": 0.691,
+      "decode": 0.193,
+      "denoise_and_other": 6.416,
+      "snapback": 0.244
+    },
+    "build_report": null,
+    "container_ready_unix": 0.0,
+    "request_start_unix": 1797780814.9840531,
+    "rep_seconds": [
+      7.54,
+      7.56
+    ],
+    "config": {
+      "text_trim": false,
+      "fast_snapback": true,
+      "attention": "fa3",
+      "cache": true,
+      "skip_last": true
+    },
+    "file": "snap_12.jpg"
+  },
+  "both_12": {
+    "endpoint": "h100-bf16-stage9",
+    "gpu": "NVIDIA H100 80GB HBM3",
+    "gpu_memory_gb": 85.0,
+    "weights": "bf16 (Ideogram pipeline)",
+    "format": "jpeg",
+    "width": 1344,
+    "height": 2048,
+    "batch": 1,
+    "steps": 12,
+    "seed": 7,
+    "reference_count": 1,
+    "reference_sizes": [
+      [
+        1344,
+        2048
+      ]
+    ],
+    "inference_seconds": 6.88,
+    "seconds_per_image": 6.88,
+    "peak_gpu_memory_gb": 44.48,
+    "peak_memory_note": "PyTorch peak allocated memory during this request",
+    "cold_start": false,
+    "model_load_seconds": 0,
+    "phase_seconds": {
+      "encode_text": 0.029,
+      "decode": 0.193,
+      "denoise_and_other": 6.414,
+      "snapback": 0.243
+    },
+    "build_report": null,
+    "container_ready_unix": 0.0,
+    "request_start_unix": 1797780830.2018087,
+    "rep_seconds": [
+      6.88,
+      6.88
+    ],
+    "config": {
+      "text_trim": true,
+      "fast_snapback": true,
+      "attention": "fa3",
+      "cache": true,
+      "skip_last": true
+    },
+    "file": "both_12.jpg"
+  },
+  "turbo_merge": {
+    "lora_modules_merged": 204,
+    "lora_file": "ideogram_4_turbotime_v1.safetensors",
+    "strength": 1.0
+  },
+  "base_turbo_8": {
+    "endpoint": "h100-bf16-stage9",
+    "gpu": "NVIDIA H100 80GB HBM3",
+    "gpu_memory_gb": 85.0,
+    "weights": "bf16 (Ideogram pipeline)",
+    "format": "jpeg",
+    "width": 1344,
+    "height": 2048,
+    "batch": 1,
+    "steps": 8,
+    "seed": 7,
+    "reference_count": 1,
+    "reference_sizes": [
+      [
+        1344,
+        2048
+      ]
+    ],
+    "inference_seconds": 5.54,
+    "seconds_per_image": 5.54,
+    "peak_gpu_memory_gb": 44.48,
+    "peak_memory_note": "PyTorch peak allocated memory during this request",
+    "cold_start": false,
+    "model_load_seconds": 0,
+    "phase_seconds": {
+      "encode_text": 0.693,
+      "decode": 0.195,
+      "denoise_and_other": 4.35,
+      "snapback": 0.304
+    },
+    "build_report": null,
+    "container_ready_unix": 0.0,
+    "request_start_unix": 1797780852.8200846,
+    "rep_seconds": [
+      5.57,
+      5.54
+    ],
+    "config": {
+      "text_trim": false,
+      "fast_snapback": false,
+      "attention": "fa3",
+      "cache": true,
+      "skip_last": true
+    },
+    "file": "base_turbo_8.jpg"
+  },
+  "trim_turbo_8": {
+    "endpoint": "h100-bf16-stage9",
+    "gpu": "NVIDIA H100 80GB HBM3",
+    "gpu_memory_gb": 85.0,
+    "weights": "bf16 (Ideogram pipeline)",
+    "format": "jpeg",
+    "width": 1344,
+    "height": 2048,
+    "batch": 1,
+    "steps": 8,
+    "seed": 7,
+    "reference_count": 1,
+    "reference_sizes": [
+      [
+        1344,
+        2048
+      ]
+    ],
+    "inference_seconds": 4.88,
+    "seconds_per_image": 4.88,
+    "peak_gpu_memory_gb": 44.48,
+    "peak_memory_note": "PyTorch peak allocated memory during this request",
+    "cold_start": false,
+    "model_load_seconds": 0,
+    "phase_seconds": {
+      "encode_text": 0.029,
+      "decode": 0.192,
+      "denoise_and_other": 4.325,
+      "snapback": 0.335
+    },
+    "build_report": null,
+    "container_ready_unix": 0.0,
+    "request_start_unix": 1797780863.3709173,
+    "rep_seconds": [
+      4.89,
+      4.88
+    ],
+    "config": {
+      "text_trim": true,
+      "fast_snapback": false,
+      "attention": "fa3",
+      "cache": true,
+      "skip_last": true
+    },
+    "file": "trim_turbo_8.jpg"
+  },
+  "snap_turbo_8": {
+    "endpoint": "h100-bf16-stage9",
+    "gpu": "NVIDIA H100 80GB HBM3",
+    "gpu_memory_gb": 85.0,
+    "weights": "bf16 (Ideogram pipeline)",
+    "format": "jpeg",
+    "width": 1344,
+    "height": 2048,
+    "batch": 1,
+    "steps": 8,
+    "seed": 7,
+    "reference_count": 1,
+    "reference_sizes": [
+      [
+        1344,
+        2048
+      ]
+    ],
+    "inference_seconds": 5.48,
+    "seconds_per_image": 5.48,
+    "peak_gpu_memory_gb": 44.48,
+    "peak_memory_note": "PyTorch peak allocated memory during this request",
+    "cold_start": false,
+    "model_load_seconds": 0,
+    "phase_seconds": {
+      "encode_text": 0.692,
+      "decode": 0.198,
+      "denoise_and_other": 4.35,
+      "snapback": 0.238
+    },
+    "build_report": null,
+    "container_ready_unix": 0.0,
+    "request_start_unix": 1797780873.8752215,
+    "rep_seconds": [
+      5.5,
+      5.48
+    ],
+    "config": {
+      "text_trim": false,
+      "fast_snapback": true,
+      "attention": "fa3",
+      "cache": true,
+      "skip_last": true
+    },
+    "file": "snap_turbo_8.jpg"
+  },
+  "both_turbo_8": {
+    "endpoint": "h100-bf16-stage9",
+    "gpu": "NVIDIA H100 80GB HBM3",
+    "gpu_memory_gb": 85.0,
+    "weights": "bf16 (Ideogram pipeline)",
+    "format": "jpeg",
+    "width": 1344,
+    "height": 2048,
+    "batch": 1,
+    "steps": 8,
+    "seed": 7,
+    "reference_count": 1,
+    "reference_sizes": [
+      [
+        1344,
+        2048
+      ]
+    ],
+    "inference_seconds": 4.78,
+    "seconds_per_image": 4.78,
+    "peak_gpu_memory_gb": 44.48,
+    "peak_memory_note": "PyTorch peak allocated memory during this request",
+    "cold_start": false,
+    "model_load_seconds": 0,
+    "phase_seconds": {
+      "encode_text": 0.029,
+      "decode": 0.19,
+      "denoise_and_other": 4.327,
+      "snapback": 0.235
+    },
+    "build_report": null,
+    "container_ready_unix": 0.0,
+    "request_start_unix": 1797780879.4145017,
+    "rep_seconds": [
+      4.78,
+      4.79
+    ],
+    "config": {
+      "text_trim": true,
+      "fast_snapback": true,
+      "attention": "fa3",
+      "cache": true,
+      "skip_last": true
+    },
+    "file": "both_turbo_8.jpg"
+  },
+  "pixel_diffs": {
+    "trim_12_vs_base_12": {
+      "mean": 0.202,
+      "max": 10,
+      "identical": false
+    },
+    "snap_12_vs_base_12": {
+      "mean": 0.0,
+      "max": 0,
+      "identical": true
+    },
+    "both_12_vs_base_12": {
+      "mean": 0.202,
+      "max": 10,
+      "identical": false
+    },
+    "trim_turbo_8_vs_base_turbo_8": {
+      "mean": 0.208,
+      "max": 11,
+      "identical": false
+    },
+    "snap_turbo_8_vs_base_turbo_8": {
+      "mean": 0.0,
+      "max": 0,
+      "identical": true
+    },
+    "both_turbo_8_vs_base_turbo_8": {
+      "mean": 0.208,
+      "max": 11,
+      "identical": false
+    }
+  },
+  "speed_vs_base": {
+    "trim_12_vs_base_12": {
+      "seconds": [
+        7.64,
+        6.96
+      ],
+      "saved": 0.68,
+      "percent": 8.9
+    },
+    "snap_12_vs_base_12": {
+      "seconds": [
+        7.64,
+        7.54
+      ],
+      "saved": 0.1,
+      "percent": 1.3
+    },
+    "both_12_vs_base_12": {
+      "seconds": [
+        7.64,
+        6.88
+      ],
+      "saved": 0.76,
+      "percent": 9.9
+    },
+    "trim_turbo_8_vs_base_turbo_8": {
+      "seconds": [
+        5.54,
+        4.88
+      ],
+      "saved": 0.66,
+      "percent": 11.9
+    },
+    "snap_turbo_8_vs_base_turbo_8": {
+      "seconds": [
+        5.54,
+        5.48
+      ],
+      "saved": 0.06,
+      "percent": 1.1
+    },
+    "both_turbo_8_vs_base_turbo_8": {
+      "seconds": [
+        5.54,
+        4.78
+      ],
+      "saved": 0.76,
+      "percent": 13.7
+    }
+  }
+}
