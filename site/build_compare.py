@@ -17,6 +17,9 @@ import shutil
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import request_charts  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 RESULTS = ROOT / "results"
 REPORT_URL = "https://claude.ai/artifact/JWf7jpZGDf968LvwJ6azbY"
@@ -143,6 +146,8 @@ def build_stage5(out: Path) -> None:
                                         stage_rows(s, ["original_4", "maskfree_sdpa_4", "maskfree_best_4", "compiled_4", "original_12", "optimized_12", "turbo_4"]))
           + el("h2", "Attention kernel benchmark (2K sequence)") + el("pre", esc(json.dumps(s.get("attention_benchmark"), indent=2)))
           + el("h2", "Cold starts of the deployed bf16-opt (2048x2048, 12 steps)") + cold)
+  body += el("h2", "Request time breakdown (warm, generation phases)") + request_charts.section(
+    request_charts.stage_rows("stage-5", ["original_4", "maskfree_sdpa_4", "maskfree_best_4", "compiled_4", "original_12", "optimized_12", "turbo_4"]))
   (out / "index.html").write_text(page("Stage 5: optimised bf16", body))
 
 
@@ -194,6 +199,8 @@ def build_stage7(out: Path) -> None:
           + pair(("base_12.jpg", "previous stage (stage 6 setup), 12 steps"), ("all_12.jpg", "this stage: all tricks, 12 steps"))
           + checks(s.get("pixel_diffs", {}))
           + el("h2", "Timings") + table(["stage", "steps", "cache", "skip last", "attention", "best s", "runs", "vs base", "pixels vs base", "peak GB"], rows))
+  body += el("h2", "Request time breakdown (warm, generation phases)") + request_charts.section(
+    request_charts.stage_rows("stage-7", [k for k, v in load("stage-7").items() if isinstance(v, dict) and v.get("phase_seconds")]))
   (out / "index.html").write_text(page("Stage 7: FlashAttention 3 and small lossless wins", body))
 
 
@@ -220,6 +227,8 @@ def build_stage9(out: Path) -> None:
           + checks(s.get("pixel_diffs", {}))
           + el("h2", "Timings") + table(["stage", "steps", "seconds", "phases (s)", "vs base", "pixels vs base", "peak GB"], rows)
           + el("p", esc(f"attention: {s.get('attention')}, warm-up {s.get('warmup_seconds')} s, torch {s.get('torch')}"), class_="note"))
+  body += el("h2", "Request time breakdown (warm, generation phases)") + request_charts.section(
+    request_charts.stage_rows("stage-9", [k for k, v in load("stage-9").items() if isinstance(v, dict) and v.get("phase_seconds")]))
   (out / "index.html").write_text(page("Stage 9: text-encoder trim and fast snapback", body))
 
 
@@ -253,6 +262,8 @@ def build_stage11(out: Path) -> None:
           + cards([(d, d.removeprefix("diff_").removesuffix(".png")) for d in diffs])
           + el("h2", "Timings") + table(["stage", "steps", "rows", "fuse", "vae", "seconds", "phases (s)", "vs base", "peak GB"], rows)
           + el("p", esc(f"attention: {s.get('attention')}; max-autotune compile {s.get('autotune_compile_seconds')} s; torch {s.get('torch')}"), class_="note"))
+  body += el("h2", "Request time breakdown (warm, generation phases)") + request_charts.section(
+    request_charts.stage_rows("stage-11", [k for k, v in load("stage-11").items() if isinstance(v, dict) and v.get("phase_seconds")]))
   (out / "index.html").write_text(page("Stage 11: four more lossless options (no gain, not adopted)", body))
 
 
@@ -366,6 +377,18 @@ def build_hub(out: Path) -> None:
                     "Stages 7 and 9 are test code (modal run); the deployed h100-bf16-opt has stages 5 and 8.", class_="note")
           + el("p", link("Main report", REPORT_URL) + " · " + link("Repo (code, results, tags)", REPO_URL))
           + el("h2", "Stages") + el("table", head + body_rows)
+          + el("h2", "Whole request: where the seconds go")
+          + el("p", "Image generation is only part of a request. These bars split a whole request into its parts, "
+                    "using measured numbers only. A part that was not measured is left out and named under its bar. "
+                    "Hover a segment for its exact value.", class_="note")
+          + el("h3", "Warm container: 2K photo edit, 12 steps (generation phases)")
+          + request_charts.section(request_charts.warm_rows())
+          + el("h3", "Warm container, deployed endpoint, measured end to end (2048x2048, 12 steps, called from the VPS)")
+          + request_charts.section(request_charts.warm_deployed_rows())
+          + el("h3", "Cold start: container from zero (scale to zero)")
+          + el("p", "Waiting for a container = finding a GPU machine plus restoring the snapshot (or loading the model when "
+                    "there is none). Sizes differ by row and are named under each bar.", class_="note")
+          + request_charts.section(request_charts.cold_rows())
           + el("h2", "Output checks per stage") + checks_table()
           + el("h2", "At a glance (same photo, same seed)")
           + cards([("input.jpg", "input"), ("stage-5/original_12.jpg", "stock code, 12 steps: 13.38 s"),
