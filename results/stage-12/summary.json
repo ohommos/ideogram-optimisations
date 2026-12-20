@@ -1,0 +1,72 @@
+{
+  "encoder_gpu": [
+    "L4",
+    "A10G",
+    "L40S"
+  ],
+  "image_gpu": "H100",
+  "calls": 4,
+  "rows": [
+    {
+      "kind": "cold",
+      "end_to_end": 19.89,
+      "image_container_ready": 6.94,
+      "encoder_container_ready": 9.32,
+      "wait_for_text": 4.991,
+      "inference": 12.07,
+      "vs_current_best": {
+        "mean": 0.221,
+        "max": 9,
+        "identical": false
+      }
+    },
+    {
+      "kind": "cold",
+      "end_to_end": 15.83,
+      "image_container_ready": 5.75,
+      "encoder_container_ready": 5.39,
+      "wait_for_text": 2.295,
+      "inference": 9.35,
+      "vs_current_best": {
+        "mean": 0.221,
+        "max": 9,
+        "identical": false
+      }
+    },
+    {
+      "kind": "warm",
+      "end_to_end": 42.6,
+      "image_container_ready": 31.09,
+      "encoder_container_ready": 32.65,
+      "wait_for_text": 4.044,
+      "inference": 10.99,
+      "vs_current_best": {
+        "mean": 0.221,
+        "max": 9,
+        "identical": false
+      }
+    },
+    {
+      "kind": "warm",
+      "end_to_end": 9.6,
+      "image_container_ready": -11.56,
+      "encoder_container_ready": -10.0,
+      "wait_for_text": 1.56,
+      "inference": 8.35,
+      "vs_current_best": {
+        "mean": 0.221,
+        "max": 9,
+        "identical": false
+      }
+    }
+  ],
+  "gpu_cost_per_request_usd": [
+    0.0263,
+    0.0204,
+    0.0179,
+    0.0118
+  ],
+  "image_hashes": [
+    "329633055f6e4cf2"
+  ]
+}

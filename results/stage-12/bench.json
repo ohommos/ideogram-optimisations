@@ -1,0 +1,452 @@
+[
+  {
+    "kind": "build",
+    "file": "build-1.jpg",
+    "end_to_end": 119.4,
+    "image_container_ready": 109.24,
+    "encoder_container_ready": 36.38,
+    "wait_for_text": 1.764,
+    "encode_seconds": 0.048,
+    "inference": 8.65,
+    "phases": {
+      "encode_text": 1.768,
+      "decode": 0.192,
+      "denoise_and_other": 6.688
+    },
+    "peak_gpu_gb": 28.18,
+    "image_from_snapshot": false,
+    "encoder_from_snapshot": false,
+    "gpus": [
+      "NVIDIA H100 80GB HBM3",
+      "NVIDIA A10"
+    ],
+    "until_container_ready": 109.24,
+    "ready_to_request": 0.36,
+    "text_transfer_seconds": 74.965,
+    "feature_bytes": 1703936,
+    "text_features": "remote",
+    "n_text": 16,
+    "image_sha256": "329633055f6e4cf2",
+    "vs_current_best": {
+      "mean": 0.221,
+      "max": 9,
+      "identical": false
+    },
+    "image_build_report": {
+      "weights_load_seconds": 62.3,
+      "gpu_allocated_with_encoder_gb": 35.06,
+      "gpu_allocated_without_encoder_gb": 18.75,
+      "attention": "fa3",
+      "compile_and_warmup_seconds": 16.4,
+      "compile_helpers": {
+        "helpers_before": 18,
+        "shutdown_call": "torch._inductor.async_compile.shutdown_compile_workers",
+        "compile_threads": 1,
+        "helpers_after": 0,
+        "leftover": [],
+        "wait_seconds": 0.0
+      },
+      "memory_at_snapshot": {
+        "process_count": 2,
+        "helper_count": 0,
+        "main_rss_gb": 5.69,
+        "main_anon_gb": 0.0,
+        "helpers_rss_gb": 0.0,
+        "helpers_anon_gb": 0.0,
+        "all_anon_gb": 0.0,
+        "cgroup_memory_gb": 6.02,
+        "gpu_used_gb": 19.6,
+        "torch_allocated_gb": 18.75,
+        "torch_reserved_gb": 18.86,
+        "snapshot_proxy_gb": 25.62
+      }
+    },
+    "encoder_build_report": {
+      "load_seconds": 15.5,
+      "vision_params_dropped": 576388336,
+      "gpu_allocated_gb": 15.14,
+      "gpu": "NVIDIA A10"
+    }
+  },
+  {
+    "kind": "build",
+    "file": "build-2.jpg",
+    "end_to_end": 26.87,
+    "image_container_ready": 16.71,
+    "encoder_container_ready": 12.17,
+    "wait_for_text": 1.265,
+    "encode_seconds": 0.183,
+    "inference": 8.42,
+    "phases": {
+      "encode_text": 1.279,
+      "decode": 0.199,
+      "denoise_and_other": 6.938
+    },
+    "peak_gpu_gb": 28.18,
+    "image_from_snapshot": false,
+    "encoder_from_snapshot": false,
+    "gpus": [
+      "NVIDIA H100 80GB HBM3",
+      "NVIDIA A10"
+    ],
+    "until_container_ready": 16.71,
+    "ready_to_request": 0.22,
+    "text_transfer_seconds": 5.979,
+    "feature_bytes": 1703936,
+    "text_features": "remote",
+    "n_text": 16,
+    "image_sha256": "329633055f6e4cf2",
+    "vs_current_best": {
+      "mean": 0.221,
+      "max": 9,
+      "identical": false
+    },
+    "image_build_report": {
+      "weights_load_seconds": 62.3,
+      "gpu_allocated_with_encoder_gb": 35.06,
+      "gpu_allocated_without_encoder_gb": 18.75,
+      "attention": "fa3",
+      "compile_and_warmup_seconds": 16.4,
+      "compile_helpers": {
+        "helpers_before": 18,
+        "shutdown_call": "torch._inductor.async_compile.shutdown_compile_workers",
+        "compile_threads": 1,
+        "helpers_after": 0,
+        "leftover": [],
+        "wait_seconds": 0.0
+      },
+      "memory_at_snapshot": {
+        "process_count": 2,
+        "helper_count": 0,
+        "main_rss_gb": 5.69,
+        "main_anon_gb": 0.0,
+        "helpers_rss_gb": 0.0,
+        "helpers_anon_gb": 0.0,
+        "all_anon_gb": 0.0,
+        "cgroup_memory_gb": 6.02,
+        "gpu_used_gb": 19.6,
+        "torch_allocated_gb": 18.75,
+        "torch_reserved_gb": 18.86,
+        "snapshot_proxy_gb": 25.62
+      }
+    },
+    "encoder_build_report": {
+      "load_seconds": 15.5,
+      "vision_params_dropped": 576388336,
+      "gpu_allocated_gb": 15.14,
+      "gpu": "NVIDIA A10"
+    }
+  },
+  {
+    "kind": "build",
+    "file": "build-3.jpg",
+    "end_to_end": 16.33,
+    "image_container_ready": 7.05,
+    "encoder_container_ready": 6.92,
+    "wait_for_text": 0.561,
+    "encode_seconds": 0.048,
+    "inference": 7.63,
+    "phases": {
+      "encode_text": 0.582,
+      "decode": 0.193,
+      "denoise_and_other": 6.855
+    },
+    "peak_gpu_gb": 28.18,
+    "image_from_snapshot": false,
+    "encoder_from_snapshot": false,
+    "gpus": [
+      "NVIDIA H100 80GB HBM3",
+      "NVIDIA A10"
+    ],
+    "until_container_ready": 7.05,
+    "ready_to_request": 0.34,
+    "text_transfer_seconds": 1.132,
+    "feature_bytes": 1703936,
+    "text_features": "remote",
+    "n_text": 16,
+    "image_sha256": "329633055f6e4cf2",
+    "vs_current_best": {
+      "mean": 0.221,
+      "max": 9,
+      "identical": false
+    },
+    "image_build_report": {
+      "weights_load_seconds": 62.3,
+      "gpu_allocated_with_encoder_gb": 35.06,
+      "gpu_allocated_without_encoder_gb": 18.75,
+      "attention": "fa3",
+      "compile_and_warmup_seconds": 16.4,
+      "compile_helpers": {
+        "helpers_before": 18,
+        "shutdown_call": "torch._inductor.async_compile.shutdown_compile_workers",
+        "compile_threads": 1,
+        "helpers_after": 0,
+        "leftover": [],
+        "wait_seconds": 0.0
+      },
+      "memory_at_snapshot": {
+        "process_count": 2,
+        "helper_count": 0,
+        "main_rss_gb": 5.69,
+        "main_anon_gb": 0.0,
+        "helpers_rss_gb": 0.0,
+        "helpers_anon_gb": 0.0,
+        "all_anon_gb": 0.0,
+        "cgroup_memory_gb": 6.02,
+        "gpu_used_gb": 19.6,
+        "torch_allocated_gb": 18.75,
+        "torch_reserved_gb": 18.86,
+        "snapshot_proxy_gb": 25.62
+      }
+    },
+    "encoder_build_report": {
+      "load_seconds": 15.5,
+      "vision_params_dropped": 576388336,
+      "gpu_allocated_gb": 15.14,
+      "gpu": "NVIDIA A10"
+    }
+  },
+  {
+    "kind": "cold",
+    "file": "cold-4.jpg",
+    "end_to_end": 19.89,
+    "image_container_ready": 6.94,
+    "encoder_container_ready": 9.32,
+    "wait_for_text": 4.991,
+    "encode_seconds": 0.048,
+    "inference": 12.07,
+    "phases": {
+      "encode_text": 5.018,
+      "decode": 0.195,
+      "denoise_and_other": 6.854
+    },
+    "peak_gpu_gb": 28.18,
+    "image_from_snapshot": false,
+    "encoder_from_snapshot": false,
+    "gpus": [
+      "NVIDIA H100 80GB HBM3",
+      "NVIDIA A10"
+    ],
+    "until_container_ready": 6.94,
+    "ready_to_request": 0.18,
+    "text_transfer_seconds": 2.817,
+    "feature_bytes": 1703936,
+    "text_features": "remote",
+    "n_text": 16,
+    "image_sha256": "329633055f6e4cf2",
+    "vs_current_best": {
+      "mean": 0.221,
+      "max": 9,
+      "identical": false
+    },
+    "image_build_report": {
+      "weights_load_seconds": 62.3,
+      "gpu_allocated_with_encoder_gb": 35.06,
+      "gpu_allocated_without_encoder_gb": 18.75,
+      "attention": "fa3",
+      "compile_and_warmup_seconds": 16.4,
+      "compile_helpers": {
+        "helpers_before": 18,
+        "shutdown_call": "torch._inductor.async_compile.shutdown_compile_workers",
+        "compile_threads": 1,
+        "helpers_after": 0,
+        "leftover": [],
+        "wait_seconds": 0.0
+      },
+      "memory_at_snapshot": {
+        "process_count": 2,
+        "helper_count": 0,
+        "main_rss_gb": 5.69,
+        "main_anon_gb": 0.0,
+        "helpers_rss_gb": 0.0,
+        "helpers_anon_gb": 0.0,
+        "all_anon_gb": 0.0,
+        "cgroup_memory_gb": 6.02,
+        "gpu_used_gb": 19.6,
+        "torch_allocated_gb": 18.75,
+        "torch_reserved_gb": 18.86,
+        "snapshot_proxy_gb": 25.62
+      }
+    },
+    "encoder_build_report": {
+      "load_seconds": 15.5,
+      "vision_params_dropped": 576388336,
+      "gpu_allocated_gb": 15.14,
+      "gpu": "NVIDIA A10"
+    }
+  },
+  {
+    "kind": "cold",
+    "file": "cold-5.jpg",
+    "end_to_end": 15.83,
+    "image_container_ready": 5.75,
+    "encoder_container_ready": 5.39,
+    "wait_for_text": 2.295,
+    "encode_seconds": 0.048,
+    "inference": 9.35,
+    "phases": {
+      "encode_text": 2.315,
+      "decode": 0.191,
+      "denoise_and_other": 6.843
+    },
+    "peak_gpu_gb": 28.18,
+    "image_from_snapshot": false,
+    "encoder_from_snapshot": false,
+    "gpus": [
+      "NVIDIA H100 80GB HBM3",
+      "NVIDIA A10"
+    ],
+    "until_container_ready": 5.75,
+    "ready_to_request": 0.18,
+    "text_transfer_seconds": 2.855,
+    "feature_bytes": 1703936,
+    "text_features": "remote",
+    "n_text": 16,
+    "image_sha256": "329633055f6e4cf2",
+    "vs_current_best": {
+      "mean": 0.221,
+      "max": 9,
+      "identical": false
+    },
+    "image_build_report": {
+      "weights_load_seconds": 62.3,
+      "gpu_allocated_with_encoder_gb": 35.06,
+      "gpu_allocated_without_encoder_gb": 18.75,
+      "attention": "fa3",
+      "compile_and_warmup_seconds": 16.4,
+      "compile_helpers": {
+        "helpers_before": 18,
+        "shutdown_call": "torch._inductor.async_compile.shutdown_compile_workers",
+        "compile_threads": 1,
+        "helpers_after": 0,
+        "leftover": [],
+        "wait_seconds": 0.0
+      },
+      "memory_at_snapshot": {
+        "process_count": 2,
+        "helper_count": 0,
+        "main_rss_gb": 5.69,
+        "main_anon_gb": 0.0,
+        "helpers_rss_gb": 0.0,
+        "helpers_anon_gb": 0.0,
+        "all_anon_gb": 0.0,
+        "cgroup_memory_gb": 6.02,
+        "gpu_used_gb": 19.6,
+        "torch_allocated_gb": 18.75,
+        "torch_reserved_gb": 18.86,
+        "snapshot_proxy_gb": 25.62
+      }
+    },
+    "encoder_build_report": {
+      "load_seconds": 15.5,
+      "vision_params_dropped": 576388336,
+      "gpu_allocated_gb": 15.14,
+      "gpu": "NVIDIA A10"
+    }
+  },
+  {
+    "kind": "warm",
+    "file": "warm-6.jpg",
+    "end_to_end": 42.6,
+    "image_container_ready": 31.09,
+    "encoder_container_ready": 32.65,
+    "wait_for_text": 4.044,
+    "encode_seconds": 0.047,
+    "inference": 10.99,
+    "phases": {
+      "encode_text": 4.054,
+      "decode": 0.197,
+      "denoise_and_other": 6.739
+    },
+    "peak_gpu_gb": 28.18,
+    "image_from_snapshot": false,
+    "encoder_from_snapshot": false,
+    "gpus": [
+      "NVIDIA H100 80GB HBM3",
+      "NVIDIA A10"
+    ],
+    "until_container_ready": 31.09,
+    "ready_to_request": 0.2,
+    "text_transfer_seconds": 2.682,
+    "feature_bytes": 1703936,
+    "text_features": "remote",
+    "n_text": 16,
+    "image_sha256": "329633055f6e4cf2",
+    "vs_current_best": {
+      "mean": 0.221,
+      "max": 9,
+      "identical": false
+    },
+    "image_build_report": {
+      "weights_load_seconds": 62.3,
+      "gpu_allocated_with_encoder_gb": 35.06,
+      "gpu_allocated_without_encoder_gb": 18.75,
+      "attention": "fa3",
+      "compile_and_warmup_seconds": 16.4,
+      "compile_helpers": {
+        "helpers_before": 18,
+        "shutdown_call": "torch._inductor.async_compile.shutdown_compile_workers",
+        "compile_threads": 1,
+        "helpers_after": 0,
+        "leftover": [],
+        "wait_seconds": 0.0
+      },
+      "memory_at_snapshot": {
+        "process_count": 2,
+        "helper_count": 0,
+        "main_rss_gb": 5.69,
+        "main_anon_gb": 0.0,
+        "helpers_rss_gb": 0.0,
+        "helpers_anon_gb": 0.0,
+        "all_anon_gb": 0.0,
+        "cgroup_memory_gb": 6.02,
+        "gpu_used_gb": 19.6,
+        "torch_allocated_gb": 18.75,
+        "torch_reserved_gb": 18.86,
+        "snapshot_proxy_gb": 25.62
+      }
+    },
+    "encoder_build_report": {
+      "load_seconds": 15.5,
+      "vision_params_dropped": 576388336,
+      "gpu_allocated_gb": 15.14,
+      "gpu": "NVIDIA A10"
+    }
+  },
+  {
+    "kind": "warm",
+    "file": "warm-7.jpg",
+    "end_to_end": 9.6,
+    "image_container_ready": -11.56,
+    "encoder_container_ready": -10.0,
+    "wait_for_text": 1.56,
+    "encode_seconds": 0.039,
+    "inference": 8.35,
+    "phases": {
+      "encode_text": 1.561,
+      "decode": 0.193,
+      "denoise_and_other": 6.592
+    },
+    "peak_gpu_gb": 28.18,
+    "image_from_snapshot": false,
+    "encoder_from_snapshot": false,
+    "gpus": [
+      "NVIDIA H100 80GB HBM3",
+      "NVIDIA A10"
+    ],
+    "until_container_ready": -11.56,
+    "ready_to_request": 12.35,
+    "text_transfer_seconds": 2.302,
+    "feature_bytes": 1703936,
+    "text_features": "remote",
+    "n_text": 16,
+    "image_sha256": "329633055f6e4cf2",
+    "vs_current_best": {
+      "mean": 0.221,
+      "max": 9,
+      "identical": false
+    },
+    "image_build_report": null,
+    "encoder_build_report": null
+  }
+]
