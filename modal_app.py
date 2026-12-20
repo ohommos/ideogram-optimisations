@@ -398,6 +398,146 @@ def run_compare(image: str, prompt: str, out_dir: str = "results/compare", turbo
   print(json.dumps(summary, indent=2))
 
 
+@app.function(image=turbo_image, gpu=GPU, volumes={WEIGHTS_ROOT: weights}, timeout=900)
+def turbo_steps(image_b64: str, prompt: str, seed: int = 7, steps: str = "8,4") -> dict:
+  """TurboTime at several step counts, fully optimised (same setup as compare's turbo_4):
+  mask-free attention + compiled blocks, LoRA merged after compiling."""
+  import time
+
+  import turbo_opt
+  from engine import Engine
+
+  engine = Engine(f"{WEIGHTS_ROOT}/bf16", "h100-bf16-turbo")
+  pipe = engine.pipe
+  transformer = pipe.conditional_transformer
+  turbo_opt.instrument(pipe)
+  turbo_opt.patch_attention(transformer)
+  turbo_opt.BACKEND = "sdpa"  # measured fastest last round (cuDNN equal, FA2 slower)
+  out: dict = {"weights_load_seconds": engine.load_seconds}
+  out.update(turbo_opt.compile_blocks(transformer))
+  out["turbo_merge"] = turbo_opt.merge_lora(transformer, f"{WEIGHTS_ROOT}/turbo/{TURBO_LORA_FILE}")
+  req = {"prompt": prompt, "images": [image_b64], "long_side": 2048, "seed": seed}
+  started = time.time()
+  engine.run({**req, "steps": 1})  # compile for this photo's shape
+  out["compile_and_warmup_seconds"] = round(time.time() - started, 1)
+  for n in (int(x) for x in steps.split(",")):
+    out[f"turbo_{n}"] = engine.run({**req, "steps": n})
+  return out
+
+
+@app.local_entrypoint()
+def run_turbo(image: str, prompt: str, out_dir: str = "results/compare", steps: str = "8,4") -> None:
+  """modal run modal_app.py::run_turbo --image photo.jpg --prompt "..."
+  Adds turbo_N images to the compare folder and merges their timings into summary.json
+  (key turbo_N_rerun if that name already exists)."""
+  import base64
+  import json
+  import pathlib
+
+  folder = pathlib.Path(out_dir)
+  folder.mkdir(parents=True, exist_ok=True)
+  summary_path = folder / "summary.json"
+  summary = json.loads(summary_path.read_text()) if summary_path.exists() else {}
+  data = pathlib.Path(image).read_bytes()
+  result = turbo_steps.remote(base64.b64encode(data).decode(), prompt, steps=steps)
+  for key, value in result.items():
+    if isinstance(value, dict) and "images" in value:
+      name = key if key not in summary else f"{key}_rerun"
+      ext = value.get("format", "jpeg").replace("jpeg", "jpg")
+      (folder / f"{name}.{ext}").write_bytes(base64.b64decode(value.pop("images")[0]))
+      value["file"] = f"{name}.{ext}"
+      summary[name] = value
+    else:
+      summary[f"turbo_run_{key}"] = value
+  summary_path.write_text(json.dumps(summary, indent=2))
+  print(json.dumps(result, indent=2))
+
+
+def _compile_whole(transformer, mode: str):
+  """torch.compile of the whole transformer as one graph (static shapes). The no-padding
+  check stays outside the compiled region, so the graph has no data-dependent branch."""
+  import torch
+
+  import turbo_opt
+
+  inner = torch.compile(type(transformer).forward.__get__(transformer), mode=mode, dynamic=False)
+
+  def forward(**kwargs):  # noqa: ANN003, ANN202
+    segments = kwargs["segment_ids"]
+    turbo_opt.MASK_FREE = bool((segments == segments[:, :1]).all())
+    if mode == "reduce-overhead":
+      torch.compiler.cudagraph_mark_step_begin()
+    return inner(**kwargs)
+
+  transformer.forward = forward
+
+
+@app.function(image=turbo_image, gpu=GPU, volumes={WEIGHTS_ROOT: weights}, timeout=1500)
+def turbo_whole(image_b64: str, prompt: str, seed: int = 7, steps: str = "4,8",
+                modes: str = "default,reduce-overhead") -> dict:
+  """TurboTime (merged) + mask-free attention, then whole-model compile in each mode:
+  default = one fused graph; reduce-overhead = the same plus CUDA graphs."""
+  import time
+  import traceback
+
+  import torch
+
+  import turbo_opt
+  from engine import Engine
+
+  engine = Engine(f"{WEIGHTS_ROOT}/bf16", "h100-bf16-turbo-whole")
+  pipe = engine.pipe
+  transformer = pipe.conditional_transformer
+  turbo_opt.instrument(pipe)
+  turbo_opt.patch_attention(transformer)
+  turbo_opt.BACKEND = "sdpa"
+  out: dict = {"weights_load_seconds": engine.load_seconds,
+               "turbo_merge": turbo_opt.merge_lora(transformer, f"{WEIGHTS_ROOT}/turbo/{TURBO_LORA_FILE}")}
+  req = {"prompt": prompt, "images": [image_b64], "long_side": 2048, "seed": seed}
+  for mode in modes.split(","):
+    tag = mode.replace("-", "_")
+    try:
+      torch._dynamo.reset()
+      _compile_whole(transformer, mode)
+      started = time.time()
+      engine.run({**req, "steps": 1})  # compile (and CUDA-graph warm-up)
+      engine.run({**req, "steps": 2})  # CUDA graphs record on a later call
+      out[f"whole_{tag}_compile_and_warmup_seconds"] = round(time.time() - started, 1)
+      for n in (int(x) for x in steps.split(",")):
+        out[f"whole_{tag}_{n}"] = engine.run({**req, "steps": n})
+    except Exception as error:  # noqa: BLE001
+      out[f"whole_{tag}_error"] = f"{type(error).__name__}: {error}"
+      out[f"whole_{tag}_traceback"] = traceback.format_exc()[-3000:]
+  return out
+
+
+@app.local_entrypoint()
+def run_whole(image: str, prompt: str, out_dir: str = "results/compare", steps: str = "4,8",
+              modes: str = "default,reduce-overhead") -> None:
+  """modal run modal_app.py::run_whole --image photo.jpg --prompt "..."
+  Saves whole_MODE_N images into the compare folder and merges timings into summary.json."""
+  import base64
+  import json
+  import pathlib
+
+  folder = pathlib.Path(out_dir)
+  folder.mkdir(parents=True, exist_ok=True)
+  summary_path = folder / "summary.json"
+  summary = json.loads(summary_path.read_text()) if summary_path.exists() else {}
+  data = pathlib.Path(image).read_bytes()
+  result = turbo_whole.remote(base64.b64encode(data).decode(), prompt, steps=steps, modes=modes)
+  for key, value in result.items():
+    if isinstance(value, dict) and "images" in value:
+      ext = value.get("format", "jpeg").replace("jpeg", "jpg")
+      (folder / f"{key}.{ext}").write_bytes(base64.b64decode(value.pop("images")[0]))
+      value["file"] = f"{key}.{ext}"
+      summary[key] = value
+    else:
+      summary[f"whole_run_{key}" if not key.startswith("whole_") else key] = value
+  summary_path.write_text(json.dumps(summary, indent=2))
+  print(json.dumps(result, indent=2))
+
+
 TARGETS = {
   "h100-bf16": (Bf16, "bf16, full precision (reference)"),
   "h100-fp8": (Fp8, "fp8, weight-only (Ideogram code)"),
