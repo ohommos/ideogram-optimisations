@@ -1,0 +1,14 @@
+sizes (GB): {'embed_tokens': 1.24, 'decoder layers': 13.89, 'other': 0.0, 'vision tower': 1.15}
+/root/claude-workspace/probe-venv/lib/python3.12/site-packages/transformers/modeling_layers.py:124: FutureWarning: `past_key_values` is deprecated and will be removed in version 5.40.0 for `Qwen3VLTextDecoderLayer.forward`. Use `cache` instead.
+  return forward(self, *args, **kwargs)
+/root/claude-workspace/ideogram-optimisations/encoder_probe.py:398: DeprecationWarning: torch.ao.quantization is deprecated and will be removed in 2.10. 
+For migrations of users: 
+1. Eager mode quantization (torch.ao.quantization.quantize, torch.ao.quantization.quantize_dynamic), please migrate to use torchao eager mode quantize_ API instead 
+2. FX graph mode quantization (torch.ao.quantization.quantize_fx.prepare_fx,torch.ao.quantization.quantize_fx.convert_fx, please migrate to use torchao pt2e quantization API instead (prepare_pt2e, convert_pt2e) 
+3. pt2e quantization has been migrated to torchao (https://github.com/pytorch/ao/tree/main/torchao/quantization/pt2e) 
+see https://github.com/pytorch/ao/issues/2259 for more details
+  layer = torch.ao.quantization.quantize_dynamic(
+/root/claude-workspace/probe-venv/lib/python3.12/site-packages/torch/ao/nn/quantized/modules/utils.py:72: UserWarning: torch.quantize_per_tensor, torch.quantize_per_channel and other quantized tensor creation functions that produce tensors with dtype torch.quint8, torch.qint8, and torch.qint32 are deprecated and will be removed in a future PyTorch release. Please see https://github.com/pytorch/pytorch/issues/184982 for more information. (Triggered internally at /__w/pytorch/pytorch/aten/src/ATen/quantized/Quantizer.cpp:111.)
+  qweight = torch.quantize_per_tensor(
+cpu s/layer: {'fp32': {32: 0.3414641221364339, 128: 0.5830103556315104, 320: 0.9659760793050131}, 'bf16': {32: 0.45087409019470215, 128: 1.2651596864064534, 320: 2.411668300628662}, 'int8-dynamic': {32: 0.2312316099802653, 128: 0.36568888028462726, 320: 0.5579169591267904}}
+layer 1/36 done (load 19.5s, total 186s)
