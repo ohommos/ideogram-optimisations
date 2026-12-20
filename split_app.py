@@ -1,4 +1,4 @@
-"""Stage 12: text encoder in its own container on a cheaper GPU, image model alone on the H100.
+"""Stage 13: text encoder in its own container on a cheaper GPU, image model alone on the H100.
 
 A separate Modal app (ideogram46-split), so the live app and its snapshots are untouched.
 
@@ -26,7 +26,7 @@ stage-7 stack + text trim + fast snapback, 12 steps, seed 7).
 bench: cold calls until both classes come back restored from a snapshot (Modal builds 2-3
 per GPU type), then `cold` measured cold requests (each container stops right after
 answering) and `warm` measured warm requests. Results, input copy and every output image go
-to results/stage-12/.
+to results/stage-13/.
 """
 
 from __future__ import annotations
@@ -262,7 +262,7 @@ PRICE = {"H100": 0.001192, "L40S": 0.000553, "A10": 0.000275, "L4": 0.000206}  #
 
 @app.local_entrypoint()
 def bench(image: str, prompt: str, builds: int = 4, cold: int = 2, warm: int = 2, gap: int = 15,
-          reference: str = "results/stage-9/both_12.jpg", out_dir: str = "results/stage-12") -> None:
+          reference: str = "results/stage-9/both_12.jpg", out_dir: str = "results/stage-13") -> None:
   import base64
   import hashlib
   import io

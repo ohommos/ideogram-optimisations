@@ -1,4 +1,4 @@
-"""Stage 13: lossless bf16 text encoder on a Modal CPU container (no GPU).
+"""Stage 14: lossless bf16 text encoder on a Modal CPU container (no GPU).
 
 Separate Modal app (ideogram46-cpu-encoder); the live app is untouched. One function:
 
@@ -15,7 +15,7 @@ CPU per physical core and memory per GiB, no GPU.
 
   modal run cpu_encoder_app.py --cores 8
   modal run cpu_encoder_app.py --cores 16
-Results go to results/stage-13/cpu-<cores>.json.
+Results go to results/stage-14/cpu-<cores>.json.
 """
 
 from __future__ import annotations
@@ -136,7 +136,7 @@ def cpu_info() -> dict:
 
 @app.local_entrypoint()
 def main(cores: int = 8, passes: int = 2, probe_only: bool = False,
-         out_dir: str = "results/stage-13") -> None:
+         out_dir: str = "results/stage-14") -> None:
   import json
   import pathlib
 

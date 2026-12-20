@@ -13,7 +13,7 @@ and put the rest at int4, for a few average bit budgets. Each recipe, plus unifo
 int8 for comparison, is run end to end and scored on the projected 4608-wide features
 against the fp32 reference, like encoder_probe.py.
 
-Usage: python encoder_mixed.py --out results/stage-11/mixed.json [--prompts 12] [--threads 4]
+Usage: python encoder_mixed.py --out results/stage-12/mixed.json [--prompts 12] [--threads 4]
 Weights stream from Hugging Face (needs `hf auth login`), peak RAM ~4 GB.
 """
 
@@ -64,7 +64,7 @@ def main() -> None:
   ap = argparse.ArgumentParser()
   ap.add_argument("--repo", default=ep.REPO)
   ap.add_argument("--local")
-  ap.add_argument("--out", default="results/stage-11/mixed.json")
+  ap.add_argument("--out", default="results/stage-12/mixed.json")
   ap.add_argument("--prompts", type=int, default=12, help="prompts used for sensitivity")
   ap.add_argument("--threads", type=int, default=0)
   ap.add_argument("--sensitivity", help="reuse pass-1 results from this json, skip pass 1")

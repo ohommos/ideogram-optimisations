@@ -26,7 +26,7 @@ What it measures, for a set of Sitra-style edit prompts:
    dynamic int8), scaled to all 36 layers.
 
 Usage (CPU box, HF token that accepted the Ideogram licence in HF_TOKEN):
-  python encoder_probe.py --out results/stage-11/probe.json
+  python encoder_probe.py --out results/stage-12/probe.json
   python encoder_probe.py --quick          # 4 prompts, fewer variants, for a smoke test
 """
 
@@ -305,7 +305,7 @@ def main() -> None:
   ap = argparse.ArgumentParser()
   ap.add_argument("--repo", default=REPO)
   ap.add_argument("--local", help="local folder with the repo layout instead of HTTP")
-  ap.add_argument("--out", default="results/stage-11/probe.json")
+  ap.add_argument("--out", default="results/stage-12/probe.json")
   ap.add_argument("--quick", action="store_true")
   ap.add_argument("--threads", type=int, default=0)
   ap.add_argument("--skip-speed", action="store_true")
