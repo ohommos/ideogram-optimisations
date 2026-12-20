@@ -425,6 +425,10 @@ def main(out_dir: str) -> None:
   build_stage9(out / "stage-9")
   build_stage10(out / "stage-10")
   build_stage11(out / "stage-11")
+  for d in sorted(RESULTS.glob("stage-*")):  # stages without a custom page: use their own index.html
+    if d.name not in PAGES and (d / "index.html").exists():
+      shutil.copytree(d, out / d.name, dirs_exist_ok=True)
+      PAGES[d.name] = d.name + "/"
   build_redirects(out)
   build_hub(out)
   print("built", out)

@@ -32,6 +32,7 @@ COLORS = {
   "compile + warm-up (snapshot build)": "#d4a6c8",
   "startup to request": "#c9c9c9",
   "text encoding": "#4e79a7",
+  "waiting for the text encoder (A10)": "#a0cbe8",
   "denoising + other": "#f28e2b",
   "generation (no phase split)": "#edc948",
   "VAE decode": "#59a14f",
@@ -85,7 +86,7 @@ def warm_deployed_rows() -> list[dict]:
         segs = _call_phases(call)
         segs.append(("response + network", round(call["end_to_end"] - call["inference"], 2)))
         rows.append({"label": label, "segments": segs, "total": call["end_to_end"], "note": "measured end to end"})
-  return rows
+  return rows + split_rows("warm")
 
 
 def _parse_coldstart(path: Path) -> list[dict]:
@@ -143,6 +144,37 @@ def cold_rows() -> list[dict]:
       segs.append(("response + network", round(rest, 2)))
       rows.append({"label": f"Stage 10: {kind}", "segments": segs, "total": b["end_to_end"],
                    "note": "2048x2048"})
+  rows += split_rows("cold")
+  return rows
+
+
+def _split_bench() -> list[dict]:
+  f = RESULTS / "stage-13" / "bench.json"
+  return json.loads(f.read_text()) if f.exists() else []
+
+
+def split_rows(which: str) -> list[dict]:
+  """Stage 13: text encoder on its own A10 container, image model alone on the H100 (2K edit,
+  12 steps). The H100 waits for the encoder's features; that wait replaces text encoding.
+  which = "cold" (both containers start from zero) or "warm" (both running)."""
+  rows = []
+  for i, b in enumerate(_split_bench()):
+    kind = b.get("kind")
+    p = b.get("phases") or {}
+    gen = [("waiting for the text encoder (A10)", float(p.get("encode_text") or 0)),
+           ("denoising + other", float(p.get("denoise_and_other") or 0)), ("VAE decode", float(p.get("decode") or 0))]
+    started_cold = (b.get("until_container_ready") or 0) > 1
+    rest = b["end_to_end"] - b["inference"] - (b["until_container_ready"] + b["ready_to_request"] if started_cold else 0)
+    if which == "cold" and (kind == "cold" or (kind == "warm" and started_cold)):
+      segs = [("waiting for a container", b["until_container_ready"]), ("startup to request", b["ready_to_request"])] + gen
+      segs.append(("response + network", round(rest, 2)))
+      label = f"Stage 13 split: cold #{i + 1}" + (" (meant warm, started cold)" if kind == "warm" else "")
+      rows.append({"label": label, "segments": segs, "total": b["end_to_end"],
+                   "note": f"2K edit; encoder container ready at {b.get('encoder_container_ready')} s; features {b.get('feature_bytes', 1.7e6) / 1e6:.1f} MB"})
+    elif which == "warm" and kind == "warm" and not started_cold:
+      segs = gen + [("response + network", round(rest, 2))]
+      rows.append({"label": f"Stage 13 split: warm #{i + 1}", "segments": segs, "total": b["end_to_end"],
+                   "note": "2K edit, both containers running; measured end to end"})
   return rows
 
 
