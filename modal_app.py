@@ -30,10 +30,9 @@ IDEOGRAM_COMMIT = "8d4685de27e2ba222dee8c757842c923f4cbb67d"
 COMFY_COMMIT = "aedb322f9891a5360c6bbca79790f03b40c0b40f"
 HERE = os.path.dirname(os.path.abspath(__file__))
 GPU = "H100"
-# Idle time for functions created from 2026-12-20 on (2 s is Modal's minimum; testing
-# phase, no paying for idle GPUs). New classes should also route requests through _run so
-# a request can ask for an immediate stop with "shutdown_after". Already-deployed classes
-# keep 180 s: changing them would invalidate their GPU snapshots.
+# Idle time before a container shuts down: 2 s is Modal's minimum (testing phase, no
+# paying for idle GPUs). New classes can route requests through _run so a request can
+# ask for an immediate stop with "shutdown_after".
 IDLE_SECONDS = 2
 
 app = modal.App(APP_NAME)
@@ -134,7 +133,7 @@ GPU_DEFAULTS = dict(
   gpu=GPU,
   volumes={WEIGHTS_ROOT: weights},
   timeout=900,
-  scaledown_window=180,  # deployed classes: unchanged, so their GPU snapshots stay valid
+  scaledown_window=IDLE_SECONDS,  # also live on the deployed classes via update_autoscaler
   max_containers=1,
   # API_TOKEN: shared with the tester server on the VPS; every request must carry it.
   secrets=[modal.Secret.from_name("ideogram-api")],
