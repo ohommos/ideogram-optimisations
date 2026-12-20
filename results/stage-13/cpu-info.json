@@ -1,0 +1,50 @@
+[
+  {
+    "logical_cpus_visible": 17,
+    "model": "unknown",
+    "amx_bf16": false,
+    "amx_tile": false,
+    "avx512_bf16": false,
+    "avx512f": true,
+    "affinity_cpus": 17,
+    "cpuid": {
+      "capability": "AVX512",
+      "avx512": true,
+      "avx512_bf16": false,
+      "amx_tile": false,
+      "amx_fp16": false
+    }
+  },
+  {
+    "logical_cpus_visible": 17,
+    "model": "unknown",
+    "amx_bf16": false,
+    "amx_tile": false,
+    "avx512_bf16": false,
+    "avx512f": true,
+    "affinity_cpus": 17,
+    "cpuid": {
+      "capability": "AVX512",
+      "avx512": true,
+      "avx512_bf16": false,
+      "amx_tile": false,
+      "amx_fp16": false
+    }
+  },
+  {
+    "logical_cpus_visible": 17,
+    "model": "unknown",
+    "amx_bf16": false,
+    "amx_tile": false,
+    "avx512_bf16": false,
+    "avx512f": true,
+    "affinity_cpus": 17,
+    "cpuid": {
+      "capability": "AVX512",
+      "avx512": true,
+      "avx512_bf16": false,
+      "amx_tile": false,
+      "amx_fp16": false
+    }
+  }
+]

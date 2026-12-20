@@ -55,6 +55,20 @@ def _cpu_info() -> dict:
     info["affinity_cpus"] = len(os.sched_getaffinity(0))
   except AttributeError:
     pass
+  # Modal's gVisor sandbox hides /proc/cpuinfo (model "unknown", no flags), so also ask
+  # CPUID through torch's cpuinfo bindings.
+  try:
+    import torch
+    c = torch.cpu
+    info["cpuid"] = {
+      "capability": torch.backends.cpu.get_cpu_capability(),
+      "avx512": c._is_avx512_supported(),
+      "avx512_bf16": c._is_avx512_bf16_supported(),
+      "amx_tile": c._is_amx_tile_supported(),
+      "amx_fp16": c._is_amx_fp16_supported(),
+    }
+  except Exception as error:  # noqa: BLE001
+    info["cpuid_error"] = f"{type(error).__name__}: {error}"
   return info
 
 
@@ -67,7 +81,7 @@ def _run(cores: float, passes: int) -> dict:
   import encoder_probe
   import split_text
 
-  out: dict = {"cpu": _cpu_info(), "cores_requested": cores, "torch": torch.__version__}
+  out: dict = {"cpu": _cpu_info(), "cores_requested": cores, "torch": str(torch.__version__)}
   threads = max(1, int(round(cores)))  # one thread per physical core
   torch.set_num_threads(threads)
   out["threads"] = threads

@@ -1,0 +1,29 @@
+{
+ "weights_load_seconds": 70.7,
+ "gpu_allocated_with_encoder_gb": 35.06,
+ "gpu_allocated_without_encoder_gb": 18.75,
+ "attention": "fa3",
+ "compile_and_warmup_seconds": 18.5,
+ "compile_helpers": {
+  "helpers_before": 18,
+  "shutdown_call": "torch._inductor.async_compile.shutdown_compile_workers",
+  "compile_threads": 1,
+  "helpers_after": 0,
+  "leftover": [],
+  "wait_seconds": 0.0
+ },
+ "memory_at_snapshot": {
+  "process_count": 2,
+  "helper_count": 0,
+  "main_rss_gb": 5.74,
+  "main_anon_gb": 0.0,
+  "helpers_rss_gb": 0.0,
+  "helpers_anon_gb": 0.0,
+  "all_anon_gb": 0.0,
+  "cgroup_memory_gb": 6.28,
+  "gpu_used_gb": 19.6,
+  "torch_allocated_gb": 18.75,
+  "torch_reserved_gb": 18.86,
+  "snapshot_proxy_gb": 25.88
+ }
+}
