@@ -1,0 +1,40 @@
+# Ideogram 4.6 Dev: cheap self-hosting and lossless speedups
+
+Self-hosting Ideogram 4.6 Dev (9.3B, open weights) on Modal serverless GPUs with scale to zero.
+The main workload is 2K edits of photos of people. Magic prompt is off.
+
+Every optimisation stage is one commit with an annotated tag (`stage-N-...`). Results for a
+stage (images, `summary.json`, timing logs) go under `results/stage-N/`.
+
+## Layout
+
+| File | What it is |
+|---|---|
+| `modal_app.py` | Modal app: GPU classes (bf16, fp8, nf4, int8, bf16-opt) with token-checked `generate` endpoints, plus one-off test functions |
+| `engine.py` | Ideogram pipeline wrapper (bf16/fp8/nf4) and snapshot warm-up |
+| `engine_comfy.py` | ComfyUI wrapper for the int8 weights |
+| `turbo_opt.py` | Mask-free attention, attention-kernel pick, per-block `torch.compile`, LoRA merge, phase timing |
+| `small_wins.py` | Per-request cache of timestep-independent projections; skips the last block's discarded work |
+| `test_turbo_opt.py`, `test_small_wins.py` | CPU equivalence checks (no GPU needed) |
+| `tester_server.py`, `tester.html` | Password-protected tester page, hosted on the VPS (not on Modal) |
+| `runpod_handler.py`, `Dockerfile` | Early RunPod worker (not used since) |
+
+## Stages (H100, 2K edit unless noted)
+
+| Tag | Change | Result |
+|---|---|---|
+| stage-1-first-deploy | Four variants on H100 | 2K edit: bf16 16.2 s, int8 11.3 s |
+| stage-2-snapshots / stage-3-snapshot-warmup | GPU memory snapshots | Settled cold start 9 to 22 s (alpha feature, outliers) |
+| stage-4-vps-ui | Tester page on the VPS, Modal GPU-only | Less non-GPU spend |
+| stage-5-bf16-opt | Mask-free attention + per-block compile | 12 steps 13.38 s -> 8.02 s; 2048x2048 21 s -> 9.9 s; output unchanged |
+| stage-6-turbo-wholegraph | TurboTime LoRA, whole-graph compile, CUDA graphs | Turbo 4 steps 3.55 s, 8 steps 5.82 s; whole-graph/CUDA graphs no gain |
+| stage-7-fa3-small-wins | FlashAttention 3, cached projections, last-block skip | see results/stage-7 |
+| stage-8-idle-2s | 2 s idle shutdown, `shutdown_after` request flag | testing-phase cost control |
+
+TurboTime LoRA (`akhaliq/Ideogram-4.6-dev-TurboTime`) has a **non-commercial** licence: test only.
+
+## Setup
+
+Secrets live in Modal (`huggingface`, `ideogram-api`) and in a `.env` next to `tester_server.py`
+(chmod 600). They are never committed. See the docstrings at the top of `modal_app.py` and
+`tester_server.py`.
