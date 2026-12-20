@@ -1,0 +1,222 @@
+[
+ {
+  "file": "originals/01.jpg",
+  "prompt": "change the top to deep red, keep everything else the same",
+  "source": "https://commons.wikimedia.org/wiki/File:Face_portrait_(Unsplash).jpg",
+  "author": "William Stitt willpower",
+  "license": "CC0 1.0 (Unsplash photo, via Wikimedia Commons)",
+  "title": "Face portrait (Unsplash)",
+  "width": 2560,
+  "height": 1707,
+  "original_url": "https://upload.wikimedia.org/wikipedia/commons/0/04/Face_portrait_%28Unsplash%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+ },
+ {
+  "file": "originals/02.jpg",
+  "prompt": "add black sunglasses",
+  "source": "https://commons.wikimedia.org/wiki/File:Bearded_man_in_hoodie_(Unsplash).jpg",
+  "author": "Ryan Holloway hollowaykryan",
+  "license": "CC0 1.0 (Unsplash photo, via Wikimedia Commons)",
+  "title": "Bearded man in hoodie (Unsplash)",
+  "width": 2560,
+  "height": 1707,
+  "original_url": "https://upload.wikimedia.org/wikipedia/commons/b/b5/Bearded_man_in_hoodie_%28Unsplash%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+ },
+ {
+  "file": "originals/03.jpg",
+  "prompt": "replace the background with a sunny beach",
+  "source": "https://commons.wikimedia.org/wiki/File:Brunette_woman_near_brick_wall_(Unsplash).jpg",
+  "author": "Martin Miranda martinmiranda",
+  "license": "CC0 1.0 (Unsplash photo, via Wikimedia Commons)",
+  "title": "Brunette woman near brick wall (Unsplash)",
+  "width": 2560,
+  "height": 1700,
+  "original_url": "https://upload.wikimedia.org/wikipedia/commons/1/1a/Brunette_woman_near_brick_wall_%28Unsplash%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+ },
+ {
+  "file": "originals/04.jpg",
+  "prompt": "dye the hair platinum blonde",
+  "source": "https://commons.wikimedia.org/wiki/File:Brunette_woman_portrait_(Unsplash).jpg",
+  "author": "Christopher Campbell chrisjoelcampbell",
+  "license": "CC0 1.0 (Unsplash photo, via Wikimedia Commons)",
+  "title": "Brunette woman portrait (Unsplash)",
+  "width": 2560,
+  "height": 1707,
+  "original_url": "https://upload.wikimedia.org/wikipedia/commons/1/16/Brunette_woman_portrait_%28Unsplash%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+ },
+ {
+  "file": "originals/05.jpg",
+  "prompt": "turn the scene into a snowy winter day",
+  "source": "https://commons.wikimedia.org/wiki/File:Bearded_man_in_the_wilderness_(Unsplash).jpg",
+  "author": "Nik MacMillan nikarthur",
+  "license": "CC0 1.0 (Unsplash photo, via Wikimedia Commons)",
+  "title": "Bearded man in the wilderness (Unsplash)",
+  "width": 2560,
+  "height": 1707,
+  "original_url": "https://upload.wikimedia.org/wikipedia/commons/6/68/Bearded_man_in_the_wilderness_%28Unsplash%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+ },
+ {
+  "file": "originals/06.jpg",
+  "prompt": "dress the person in a navy business suit",
+  "source": "https://commons.wikimedia.org/wiki/File:Gray-haired_man_portrait_(Unsplash).jpg",
+  "author": "Foto  Sushi fotosushi",
+  "license": "CC0 1.0 (Unsplash photo, via Wikimedia Commons)",
+  "title": "Gray-haired man portrait (Unsplash)",
+  "width": 2560,
+  "height": 1707,
+  "original_url": "https://upload.wikimedia.org/wikipedia/commons/b/bf/Gray-haired_man_portrait_%28Unsplash%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+ },
+ {
+  "file": "originals/07.jpg",
+  "prompt": "change his outfit to a white linen shirt",
+  "source": "https://commons.wikimedia.org/wiki/File:Guy_at_the_Market_(Unsplash).jpg",
+  "author": "Clem Onojeghuo clemono2",
+  "license": "CC0 1.0 (Unsplash photo, via Wikimedia Commons)",
+  "title": "Guy at the Market (Unsplash)",
+  "width": 1920,
+  "height": 1320,
+  "original_url": "https://upload.wikimedia.org/wikipedia/commons/6/69/Guy_at_the_Market_%28Unsplash%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+ },
+ {
+  "file": "originals/08.jpg",
+  "prompt": "change the denim jacket to a brown leather jacket",
+  "source": "https://commons.wikimedia.org/wiki/File:Cat_Lady_(Unsplash).jpg",
+  "author": "Matheus Ferrero matheusferrero",
+  "license": "CC0 1.0 (Unsplash photo, via Wikimedia Commons)",
+  "title": "Cat Lady (Unsplash)",
+  "width": 1707,
+  "height": 2560,
+  "original_url": "https://upload.wikimedia.org/wikipedia/commons/0/09/Cat_Lady_%28Unsplash%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+ },
+ {
+  "file": "originals/09.jpg",
+  "prompt": "change her scarf to a red wool scarf",
+  "source": "https://commons.wikimedia.org/wiki/File:Elegant_woman_by_storefront_(Unsplash).jpg",
+  "author": "freestocks.org freestocks",
+  "license": "CC0 1.0 (Unsplash photo, via Wikimedia Commons)",
+  "title": "Elegant woman by storefront (Unsplash)",
+  "width": 1707,
+  "height": 2560,
+  "original_url": "https://upload.wikimedia.org/wikipedia/commons/b/bd/Elegant_woman_by_storefront_%28Unsplash%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+ },
+ {
+  "file": "originals/10.jpg",
+  "prompt": "put a bouquet of flowers in her hands",
+  "source": "https://commons.wikimedia.org/wiki/File:Laughing_woman_in_floral_dress_(Unsplash).jpg",
+  "author": "Brooke Cagle brookecagle",
+  "license": "CC0 1.0 (Unsplash photo, via Wikimedia Commons)",
+  "title": "Laughing woman in floral dress (Unsplash)",
+  "width": 1707,
+  "height": 2560,
+  "original_url": "https://upload.wikimedia.org/wikipedia/commons/6/65/Laughing_woman_in_floral_dress_%28Unsplash%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+ },
+ {
+  "file": "originals/11.jpg",
+  "prompt": "golden hour sunset lighting",
+  "source": "https://commons.wikimedia.org/wiki/File:Laughing_woman_in_jean_jacket_(Unsplash).jpg",
+  "author": "Brooke Cagle brookecagle",
+  "license": "CC0 1.0 (Unsplash photo, via Wikimedia Commons)",
+  "title": "Laughing woman in jean jacket (Unsplash)",
+  "width": 1920,
+  "height": 1280,
+  "original_url": "https://upload.wikimedia.org/wikipedia/commons/a/a1/Laughing_woman_in_jean_jacket_%28Unsplash%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+ },
+ {
+  "file": "originals/12.jpg",
+  "prompt": "turn it into a watercolor painting",
+  "source": "https://commons.wikimedia.org/wiki/File:Indian_man_standing_in_doorway_(Unsplash).jpg",
+  "author": "Abhas Mishra abhas1108",
+  "license": "CC0 1.0 (Unsplash photo, via Wikimedia Commons)",
+  "title": "Indian man standing in doorway (Unsplash)",
+  "width": 1709,
+  "height": 2560,
+  "original_url": "https://upload.wikimedia.org/wikipedia/commons/c/ce/Indian_man_standing_in_doorway_%28Unsplash%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+ },
+ {
+  "file": "originals/13.jpg",
+  "prompt": "make it a black and white film photo with grain",
+  "source": "https://commons.wikimedia.org/wiki/File:Kimono-clad_woman_with_flowers_in_hair_(Unsplash).jpg",
+  "author": "Alexandre Chambon goodspleen",
+  "license": "CC0 1.0 (Unsplash photo, via Wikimedia Commons)",
+  "title": "Kimono-clad woman with flowers in hair (Unsplash)",
+  "width": 1920,
+  "height": 1280,
+  "original_url": "https://upload.wikimedia.org/wikipedia/commons/6/69/Kimono-clad_woman_with_flowers_in_hair_%28Unsplash%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+ },
+ {
+  "file": "originals/14.jpg",
+  "prompt": "make it a rainy day with wet reflections",
+  "source": "https://commons.wikimedia.org/wiki/File:Elegant_man_in_the_autumn_(Unsplash).jpg",
+  "author": "Joshua Reddekopp joshuaryanphoto",
+  "license": "CC0 1.0 (Unsplash photo, via Wikimedia Commons)",
+  "title": "Elegant man in the autumn (Unsplash)",
+  "width": 1707,
+  "height": 2560,
+  "original_url": "https://upload.wikimedia.org/wikipedia/commons/1/1e/Elegant_man_in_the_autumn_%28Unsplash%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+ },
+ {
+  "file": "originals/15.jpg",
+  "prompt": "the background becomes a neon-lit city street at night",
+  "source": "https://commons.wikimedia.org/wiki/File:Asian_man_and_duffel_(Unsplash).jpg",
+  "author": "chuttersnap chuttersnap",
+  "license": "CC0 1.0 (Unsplash photo, via Wikimedia Commons)",
+  "title": "Asian man and duffel (Unsplash)",
+  "width": 1920,
+  "height": 1282,
+  "original_url": "https://upload.wikimedia.org/wikipedia/commons/8/8f/Asian_man_and_duffel_%28Unsplash%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+ },
+ {
+  "file": "originals/16.jpg",
+  "prompt": "the background becomes a cozy cafe interior",
+  "source": "https://commons.wikimedia.org/wiki/File:Dark-haired_woman_by_a_tree_(Unsplash).jpg",
+  "author": "Allef Vinicius seteales",
+  "license": "CC0 1.0 (Unsplash photo, via Wikimedia Commons)",
+  "title": "Dark-haired woman by a tree (Unsplash)",
+  "width": 1920,
+  "height": 1409,
+  "original_url": "https://upload.wikimedia.org/wikipedia/commons/a/ab/Dark-haired_woman_by_a_tree_%28Unsplash%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+ },
+ {
+  "file": "originals/17.jpg",
+  "prompt": "the background becomes a mountain landscape",
+  "source": "https://commons.wikimedia.org/wiki/File:Joyful_woman_in_heart_sunglasses_(Unsplash).jpg",
+  "author": "James Garcia james8152",
+  "license": "CC0 1.0 (Unsplash photo, via Wikimedia Commons)",
+  "title": "Joyful woman in heart sunglasses (Unsplash)",
+  "width": 1920,
+  "height": 1280,
+  "original_url": "https://upload.wikimedia.org/wikipedia/commons/4/4a/Joyful_woman_in_heart_sunglasses_%28Unsplash%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+ },
+ {
+  "file": "originals/18.jpg",
+  "prompt": "put a knitted wool beanie on the man",
+  "source": "https://commons.wikimedia.org/wiki/File:Elderly_man_in_a_bookstore_(Unsplash).jpg",
+  "author": "Aris Sfakianakis katergaris",
+  "license": "CC0 1.0 (Unsplash photo, via Wikimedia Commons)",
+  "title": "Elderly man in a bookstore (Unsplash)",
+  "width": 1920,
+  "height": 1920,
+  "original_url": "https://upload.wikimedia.org/wikipedia/commons/7/7b/Elderly_man_in_a_bookstore_%28Unsplash%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+ },
+ {
+  "file": "originals/19.jpg",
+  "prompt": "add round gold-rimmed glasses",
+  "source": "https://commons.wikimedia.org/wiki/File:Hooded_woman_in_snow_(Unsplash).jpg",
+  "author": "Pete Bellis petebellis",
+  "license": "CC0 1.0 (Unsplash photo, via Wikimedia Commons)",
+  "title": "Hooded woman in snow (Unsplash)",
+  "width": 1920,
+  "height": 1277,
+  "original_url": "https://upload.wikimedia.org/wikipedia/commons/1/1e/Hooded_woman_in_snow_%28Unsplash%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+ },
+ {
+  "file": "originals/20.jpg",
+  "prompt": "make the man smile",
+  "source": "https://commons.wikimedia.org/wiki/File:Blue_Guy_Smoking_(Unsplash).jpg",
+  "author": "Elti Meshau eltimeshau",
+  "license": "CC0 1.0 (Unsplash photo, via Wikimedia Commons)",
+  "title": "Blue Guy Smoking (Unsplash)",
+  "width": 1920,
+  "height": 1277,
+  "original_url": "https://upload.wikimedia.org/wikipedia/commons/6/65/Blue_Guy_Smoking_%28Unsplash%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+ }
+]

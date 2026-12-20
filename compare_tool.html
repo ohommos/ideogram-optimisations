@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Final deployment: compare outputs</title>
+<meta name="claude:search" content="A comparison tool for an image-editing test: 20 photos of people, each shown as the original, a 12-step output and a fast 8-step output. Click a sample to open all three side by side with one shared zoom and pan, or flip between them in place to spot small differences. Dark gallery with a full-screen viewer, like an image diff or before-and-after inspector.">
+<style>
+:root{color-scheme:dark;--bg:#0f1012;--panel:#191b1f;--line:#2c2f35;--ink:#ecedef;--dim:#a2a6ad;--acc:#ff6a3d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:#9cc2ff}
+header{padding:28px 20px 8px;max-width:1300px;margin:auto}
+h1{font-size:clamp(26px,4vw,40px);line-height:1.08;margin:0 0 10px}
+.lead{color:var(--dim);max-width:70ch;margin:0 0 14px}
+.stats{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 6px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.stat b{font-size:22px;display:block}.stat span{color:var(--dim);font-size:13px}
+#nums{max-width:1300px;margin:auto;padding:0 20px 40px;color:var(--dim)}#nums h2{color:var(--ink);font-size:22px;margin:10px 0}#nums table{border-collapse:collapse;margin-bottom:12px}#nums td,#nums th{border:1px solid var(--line);padding:5px 10px;font-size:14px;text-align:start}
+main{max-width:1300px;margin:auto;padding:10px 20px 40px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;cursor:pointer;text-align:start;color:inherit;font:inherit}
+.card:hover,.card:focus-visible{border-color:var(--acc);outline:none}
+.thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.thumbs img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px;background:#000;display:block}
+.card p{margin:8px 2px 0;font-size:15px}.card small{color:var(--dim);font-size:13px}
+#v{position:fixed;inset:0;background:#000;display:none;flex-direction:column;z-index:5}
+#v.on{display:flex}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 10px;background:#111214;border-bottom:1px solid var(--line)}
+.bar .t{flex:1 1 220px;font-size:15px;padding:0 6px}
+.bar .t small{display:block;color:var(--dim);font-size:13px}
+button.b{min-height:40px;min-width:40px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:#1d2026;color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
+button.b:hover{border-color:#555}button.b:focus-visible{outline:2px solid var(--acc)}
+button.b[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#111}
+.seg{display:inline-flex;gap:4px}.seg[hidden]{display:none}
+#stage{flex:1;display:grid;gap:4px;padding:4px;overflow:hidden;touch-action:none}
+.pane{position:relative;overflow:hidden;background:#050505;border-radius:6px;cursor:grab}
+.pane.drag{cursor:grabbing}
+.pane .w{position:absolute;transform-origin:0 0;will-change:transform}
+.pane img{width:100%;height:100%;object-fit:fill;display:block;user-select:none;-webkit-user-drag:none;pointer-events:none}
+.pane .lab{position:absolute;inset-inline-start:8px;top:8px;background:rgba(0,0,0,.72);padding:3px 9px;border-radius:6px;font-size:13px;pointer-events:none}
+.foot{padding:6px 12px;color:var(--dim);font-size:13px;background:#111214;border-top:1px solid var(--line)}
+#zoomv{min-width:52px;text-align:center;font-variant-numeric:tabular-nums;font-size:14px;color:var(--dim)}
+@media(max-width:600px){.bar .t{order:-1;flex-basis:100%}}
+</style>
+</head>
+<body>
+<header>
+<h1>Final deployment: original vs BF16 vs Turbo LoRA</h1>
+<p class="lead">20 photos of people, each edited by both endpoints on a warm H100 (seed 7, long side 2048). Open a sample to see all three at once with one shared zoom, or flip between them in place to catch small differences.</p>
+<div class="stats" id="stats"></div>
+</header>
+<main id="grid"></main>
+<section id="nums"></section>
+
+<div id="v" role="dialog" aria-modal="true" aria-label="Compare viewer">
+  <div class="bar">
+    <button class="b" id="close" aria-label="Back to all samples">✕</button>
+    <button class="b" id="prev" aria-label="Previous sample">‹</button>
+    <button class="b" id="next" aria-label="Next sample">›</button>
+    <div class="t" id="title"></div>
+    <span class="seg" role="group" aria-label="Layout">
+      <button class="b" id="mSide" aria-pressed="true">Side by side</button>
+      <button class="b" id="mFlip" aria-pressed="false">Flip</button>
+    </span>
+    <span class="seg" id="flipPick" role="group" aria-label="Image shown" hidden></span>
+    <button class="b" id="zout" aria-label="Zoom out">−</button>
+    <span id="zoomv">1×</span>
+    <button class="b" id="zin" aria-label="Zoom in">+</button>
+    <button class="b" id="zfit">Fit</button>
+  </div>
+  <div id="stage"></div>
+  <div class="foot" id="foot"></div>
+</div>
+
+<script>
+{
+const DATA = /*DATA*/null;
+const S = DATA.samples;
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $ = id => document.getElementById(id);
+
+$("stats").innerHTML = Object.entries(DATA.stats).map(([k, v]) =>
+  `<div class="stat"><b>${esc(v.median_after_first)} s</b><span>${esc(k)}: median warm 2K edit</span></div>`).join("");
+
+{
+  const names = Object.keys(DATA.batches || {});
+  const sizes = [...new Set(names.flatMap(k => DATA.batches[k].map(r => r.batch)))];
+  if (names.length) $("nums").innerHTML = `<h2>Batch size and cold start</h2>
+  <div style="overflow-x:auto"><table><tr><th>Endpoint</th>${sizes.map(b => `<th>Batch ${esc(b)}, s per image</th>`).join("")}<th>Cold start from snapshot</th></tr>
+  ${names.map(k => `<tr><td>${esc(k)}</td>${sizes.map(b => { const r = DATA.batches[k].find(x => x.batch === b) || {}; return `<td>${esc(r.seconds_per_image ?? "")}</td>`; }).join("")}<td>${DATA.cold?.[k] ? esc(DATA.cold[k].end_to_end) + " s (ready at " + esc(DATA.cold[k].until_ready) + " s)" : ""}</td></tr>`).join("")}</table></div>
+  <p>Batching barely helps: the H100 is already fully used at batch 1. Peak GPU memory 44 to 71 GB from batch 1 to 4. GPU time costs about $0.009 (12 steps) and $0.006 (Turbo 8) per image at Modal's H100 price. The TurboTime LoRA is licensed for non-commercial use only.</p>`;
+}
+$("grid").innerHTML = S.map((s, i) => `<button class="card" data-i="${i}">
+  <div class="thumbs">${s.images.map(im => `<img src="${esc(im.src)}" alt="${esc(im.label)}" loading="lazy">`).join("")}</div>
+  <p>${esc(s.n)}. ${esc(s.prompt)}</p>
+  <small>${s.images.slice(1).map(im => `${esc(im.label)} ${esc(im.seconds)} s`).join(" · ")}</small></button>`).join("");
+
+let cur = 0, mode = "side", flip = 0;
+let z = {s: 1, x: 0, y: 0};   // shared transform: x, y as fractions of the image's fitted box
+let paneW = 1, paneH = 1, box = {x: 0, y: 0, w: 1, h: 1};
+
+function layout() {
+  const st = $("stage"), s = S[cur];
+  const n = mode === "side" ? s.images.length : 1;
+  const W = st.clientWidth - 8, H = st.clientHeight - 8, ar = s.w / s.h;
+  let best = 1, area = 0;
+  for (let cols = 1; cols <= n; cols++) {     // pick the grid that shows the image biggest
+    const rows = Math.ceil(n / cols), pw = W / cols, ph = H / rows;
+    const fit = Math.min(pw, ph * ar) * Math.min(ph, pw / ar);
+    if (fit > area) { area = fit; best = cols; }
+  }
+  st.style.gridTemplateColumns = `repeat(${best},minmax(0,1fr))`;
+  st.style.gridTemplateRows = `repeat(${Math.ceil(n / best)},minmax(0,1fr))`;
+  const p = st.querySelector(".pane");
+  if (p) { paneW = p.clientWidth; paneH = p.clientHeight; }
+  const k = Math.min(paneW / s.w, paneH / s.h);
+  box = {w: s.w * k, h: s.h * k, x: (paneW - s.w * k) / 2, y: (paneH - s.h * k) / 2};
+}
+
+function apply() {
+  for (const w of $("stage").querySelectorAll(".w")) {
+    Object.assign(w.style, {left: box.x + "px", top: box.y + "px", width: box.w + "px", height: box.h + "px"});
+    w.style.transform = `translate(${z.x * box.w}px,${z.y * box.h}px) scale(${z.s})`;
+  }
+  $("zoomv").textContent = (Math.round(z.s * 10) / 10) + "×";
+}
+
+function clamp() {
+  if (z.s <= 1) { z = {s: Math.max(z.s, 1), x: 0, y: 0}; return; }
+  // keep the image covering its box, plus whatever extra room the pane gives at this zoom
+  const mx = Math.max(0, (paneW / box.w - 1) / 2), my = Math.max(0, (paneH / box.h - 1) / 2);
+  z.x = Math.min(mx, Math.max(1 - z.s - mx, z.x));
+  z.y = Math.min(my, Math.max(1 - z.s - my, z.y));
+  if (z.s * box.w <= paneW) z.x = (1 - z.s) / 2;
+  if (z.s * box.h <= paneH) z.y = (1 - z.s) / 2;
+}
+
+function zoomAt(px, py, factor) {  // px, py in pane pixels
+  const ns = Math.min(16, Math.max(1, z.s * factor));
+  px = (px - box.x) / box.w; py = (py - box.y) / box.h;
+  z.x = px - (px - z.x) * (ns / z.s);
+  z.y = py - (py - z.y) * (ns / z.s);
+  z.s = ns; clamp(); apply();
+}
+
+function render() {
+  const s = S[cur];
+  const shown = mode === "side" ? s.images : [s.images[flip]];
+  $("stage").innerHTML = shown.map(im => `<div class="pane"><div class="w"><img src="${esc(im.src)}" alt="${esc(im.label)}" draggable="false"></div>
+    <span class="lab">${esc(im.label)}${im.seconds ? " · " + esc(im.seconds) + " s" : ""}</span></div>`).join("");
+  $("title").innerHTML = `${esc(s.n)}. ${esc(s.prompt)}<small>${s.w}×${s.h} · photo by ${esc(s.author)}, ${esc(s.license)}</small>`;
+  $("foot").innerHTML = `Scroll or pinch to zoom, drag to pan, double-click to zoom in. Keys: ← → sample, 1 2 3 flip image, F flip mode, 0 fit, Esc close. <a href="${esc(s.source)}" target="_blank" rel="noopener">Photo source</a>`;
+  $("flipPick").innerHTML = s.images.map((im, i) => `<button class="b" data-f="${i}" aria-pressed="${i === flip}">${i + 1} ${esc(im.label.split(",")[0])}</button>`).join("");
+  $("flipPick").hidden = mode !== "flip";
+  $("mSide").setAttribute("aria-pressed", mode === "side");
+  $("mFlip").setAttribute("aria-pressed", mode === "flip");
+  layout(); clamp(); apply();
+}
+
+function open(i, keepZoom) {
+  cur = (i + S.length) % S.length;
+  if (!keepZoom) z = {s: 1, x: 0, y: 0};
+  $("v").classList.add("on"); document.body.style.overflow = "hidden";
+  history.replaceState(null, "", "#s" + S[cur].n);
+  render();
+}
+function close() {
+  $("v").classList.remove("on"); document.body.style.overflow = "";
+  history.replaceState(null, "", location.pathname + location.search);
+}
+function setMode(m) { mode = m; render(); }
+function setFlip(i) { flip = i; if (mode !== "flip") mode = "flip"; render(); }
+
+$("grid").addEventListener("click", e => { const c = e.target.closest(".card"); if (c) open(+c.dataset.i); });
+$("close").onclick = close;
+$("prev").onclick = () => open(cur - 1, true);
+$("next").onclick = () => open(cur + 1, true);
+$("mSide").onclick = () => setMode("side");
+$("mFlip").onclick = () => setMode("flip");
+$("flipPick").addEventListener("click", e => { const b = e.target.closest("[data-f]"); if (b) setFlip(+b.dataset.f); });
+$("zin").onclick = () => zoomAt(paneW / 2, paneH / 2, 1.6);
+$("zout").onclick = () => zoomAt(paneW / 2, paneH / 2, 1 / 1.6);
+$("zfit").onclick = () => { z = {s: 1, x: 0, y: 0}; apply(); };
+
+// Pointer input on any pane drives the shared transform.
+const pts = new Map(); let last = null, pinch = null, lastTap = 0;
+const local = (e, pane) => { const r = pane.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+const st = $("stage");
+st.addEventListener("wheel", e => {
+  const pane = e.target.closest(".pane"); if (!pane) return;
+  e.preventDefault();
+  const [x, y] = local(e, pane);
+  zoomAt(x, y, Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0025)));
+}, {passive: false});
+st.addEventListener("pointerdown", e => {
+  const pane = e.target.closest(".pane"); if (!pane) return;
+  pane.setPointerCapture(e.pointerId); pane.classList.add("drag");
+  pts.set(e.pointerId, local(e, pane));
+  if (pts.size === 1) {
+    last = local(e, pane);
+    const now = Date.now();
+    if (now - lastTap < 300) { z.s > 1.01 ? (z = {s: 1, x: 0, y: 0}, apply()) : zoomAt(last[0], last[1], 3); }
+    lastTap = now;
+  }
+  if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = {d: Math.hypot(a[0] - b[0], a[1] - b[1])}; }
+});
+st.addEventListener("pointermove", e => {
+  const pane = e.target.closest(".pane") || st.querySelector(".pane.drag");
+  if (!pts.has(e.pointerId) || !pane) return;
+  const p = local(e, pane); pts.set(e.pointerId, p);
+  if (pts.size === 2 && pinch) {
+    const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    zoomAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, d / pinch.d); pinch.d = d;
+  } else if (pts.size === 1 && last) {
+    z.x += (p[0] - last[0]) / box.w; z.y += (p[1] - last[1]) / box.h; last = p; clamp(); apply();
+  }
+});
+const up = e => {
+  pts.delete(e.pointerId); if (pts.size < 2) pinch = null;
+  if (pts.size === 1) last = [...pts.values()][0];
+  if (!pts.size) { last = null; for (const p of st.querySelectorAll(".pane.drag")) p.classList.remove("drag"); }
+};
+st.addEventListener("pointerup", up); st.addEventListener("pointercancel", up);
+
+addEventListener("keydown", e => {
+  if (!$("v").classList.contains("on")) return;
+  if (e.key === "Escape") close();
+  else if (e.key === "ArrowRight") open(cur + 1, true);
+  else if (e.key === "ArrowLeft") open(cur - 1, true);
+  else if (["1", "2", "3"].includes(e.key)) setFlip(+e.key - 1);
+  else if (e.key === "f" || e.key === "F") setMode(mode === "side" ? "flip" : "side");
+  else if (e.key === "0") { z = {s: 1, x: 0, y: 0}; apply(); }
+  else if (e.key === "+" || e.key === "=") $("zin").click();
+  else if (e.key === "-") $("zout").click();
+});
+const ro = new ResizeObserver(() => { if ($("v").classList.contains("on")) { layout(); clamp(); apply(); } });
+ro.observe($("stage"));
+const fromHash = () => { const m = location.hash.match(/^#s(\d+)$/); const i = m ? S.findIndex(s => s.n === m[1].padStart(2, "0")) : -1; if (i >= 0) open(i); };
+addEventListener("hashchange", fromHash); fromHash();
+}
+</script>
+</body>
+</html>

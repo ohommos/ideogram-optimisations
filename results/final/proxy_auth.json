@@ -1,0 +1,78 @@
+{
+ "note": "Modal proxy auth (requires_proxy_auth=True) in front of both generate endpoints of app ideogram46-final; the body password stays as a second check. No URLs, keys or passwords are stored here.",
+ "date": "2026-12-20/21 UTC",
+ "redeploy_snapshot_build_first_cold_start": {
+  "Final12": {
+   "end_to_end": 129.6,
+   "until_ready": 118.5,
+   "inference": 8.3
+  },
+  "FinalTurbo8": {
+   "end_to_end": 154.1,
+   "until_ready": 145.2,
+   "inference": 6.35
+  }
+ },
+ "rejected_at_modal_edge": {
+  "no_headers": {
+   "Final12": {
+    "http": 401,
+    "seconds": 0.32
+   },
+   "FinalTurbo8": {
+    "http": 401,
+    "seconds": 0.33
+   }
+  },
+  "wrong_proxy_secret": {
+   "Final12": {
+    "http": 401,
+    "seconds": 0.31
+   },
+   "FinalTurbo8": {
+    "http": 401,
+    "seconds": 0.31
+   }
+  },
+  "gpu_containers_started": 0
+ },
+ "correct_headers_wrong_password": {
+  "Final12": {
+   "http": 200,
+   "body": {
+    "error": "unauthorized"
+   },
+   "seconds": 27.4
+  },
+  "FinalTurbo8": {
+   "http": 200,
+   "body": {
+    "error": "unauthorized"
+   },
+   "seconds": 72.5
+  },
+  "note": "Starts a GPU container (cold restore), as before; only holders of the proxy token can reach this."
+ },
+ "cold_restore_correct_headers_and_password": {
+  "Final12": [
+   {
+    "end_to_end": 94.3,
+    "until_ready": 82.8,
+    "inference": 8.59
+   },
+   {
+    "end_to_end": 20.9,
+    "until_ready": 10.3,
+    "inference": 9.2
+   }
+  ],
+  "FinalTurbo8": [
+   {
+    "end_to_end": 27.5,
+    "until_ready": 18.5,
+    "inference": 6.57
+   }
+  ],
+  "note": "Snapshot restores vary a lot run to run (seen 10 to 145 s until ready)."
+ }
+}
