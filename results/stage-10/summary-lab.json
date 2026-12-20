@@ -1,0 +1,14 @@
+{
+  "target": "lab",
+  "calls": 2,
+  "until_ready_median": 21.7,
+  "until_ready_min": 7.3,
+  "until_ready_max": 21.7,
+  "end_to_end_median": 34.5,
+  "image_hashes": [
+    "32292f1433851a23"
+  ],
+  "gpus": [
+    "NVIDIA H100 80GB HBM3"
+  ]
+}
