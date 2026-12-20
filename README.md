@@ -17,6 +17,8 @@ stage (images, `summary.json`, timing logs) go under `results/stage-N/`.
 | `small_wins.py` | Per-request cache of timestep-independent projections; skips the last block's discarded work |
 | `text_trim.py`, `fast_snapback.py`, `stage9_app.py` | Text encoder on text tokens only; snapback cropped to the edited area; separate Modal test app |
 | `test_turbo_opt.py`, `test_small_wins.py`, `test_text_trim.py`, `test_fast_snapback.py` | CPU equivalence checks (no GPU needed) |
+| `snapshot_trim.py`, `restore_lab.py`, `test_snapshot_trim.py` | Closes torch.compile helper processes before a GPU snapshot and logs memory; separate Modal test app for cold-restore timing; CPU check |
+| `docs/snapshot-restores.md` | How snapshot restores work, where cold-start time goes, stage 10 results, next ideas |
 | `tester_server.py`, `tester.html` | Password-protected tester page, hosted on the VPS (not on Modal) |
 | `runpod_handler.py`, `Dockerfile` | Early RunPod worker (not used since) |
 
@@ -30,9 +32,9 @@ stage (images, `summary.json`, timing logs) go under `results/stage-N/`.
 | stage-5-bf16-opt | Mask-free attention + per-block compile | 12 steps 13.38 s -> 8.02 s; 2048x2048 21 s -> 9.9 s; output unchanged |
 | stage-6-turbo-wholegraph | TurboTime LoRA, whole-graph compile, CUDA graphs | Turbo 4 steps 3.55 s, 8 steps 5.82 s; whole-graph/CUDA graphs no gain |
 | stage-7-fa3-small-wins | FlashAttention 3, cached projections, last-block skip | All combined: 12 steps 7.99 -> 7.62 s (-4.6%), Turbo 4 3.57 -> 3.41 s, Turbo 8 5.81 -> 5.52 s. Cache and skip pixel-identical; FA3 rounding only (mean 0.24/255) |
-| stage-10-compile-helpers | Close torch.compile helper processes before the snapshot (`restore_lab.py`, separate app) | 18 helpers closed, host memory 6.92 -> 6.42 GB (~1% of a ~42 GB snapshot); restores 21.7 s and 7.3 s vs 24.1 s before, within normal variation; output identical. Harmless, not a real speed-up |
 | stage-8-idle-2s | 2 s idle on all functions (code value; applied live to deployed classes via `update_autoscaler`, no redeploy); `shutdown_after` helper for new classes | snapshots kept. Note: the live override is reset by a deploy; the code value (2 s) now matches, so it persists |
 | stage-9-text-trim-snapback | Text encoder runs on the text tokens only (`text_trim.py`), snapback only on the edited area (`fast_snapback.py`); test app `stage9_app.py` | On top of stage 7: 12 steps 7.64 -> 6.88 s (-9.9%), Turbo 8 5.54 -> 4.78 s (-13.7%). Text encoding 0.69 -> 0.03 s (rounding only: mean 0.2/255). Snapback 0.31 -> 0.24 s on this photo, pixel-identical |
+| stage-10-compile-helpers | Close torch.compile helper processes before the snapshot (`snapshot_trim.py`, now in `Bf16Opt`; tested in `restore_lab.py`); see `docs/snapshot-restores.md` | 18 helpers closed, host memory 6.92 -> 6.42 GB (~1% of a ~42 GB snapshot); restores 21.7 s and 7.3 s vs 24.1 s before, within normal variation; output identical. Harmless, not a real speed-up |
 
 ### Where a 2K edit's time goes now (stage 9, H100)
 

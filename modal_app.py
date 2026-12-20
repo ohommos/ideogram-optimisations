@@ -67,6 +67,7 @@ turbo_image = (
   .apt_install("build-essential")  # C compiler for Triton / torch.compile
   .add_local_file(os.path.join(HERE, "engine.py"), "/root/engine.py")
   .add_local_file(os.path.join(HERE, "turbo_opt.py"), "/root/turbo_opt.py")
+  .add_local_file(os.path.join(HERE, "snapshot_trim.py"), "/root/snapshot_trim.py")
 )
 
 fa3_image = (  # FlashAttention 3 (Hopper) from the Hugging Face kernel hub, prebuilt
@@ -280,7 +281,8 @@ def _time_2k(engine, steps: int) -> float:
 class Bf16Opt:
   """bf16, 12 steps, no LoRA. Lossless speedups (mask-free fastest attention, compiled
   blocks) are applied and warmed up at 2K before the snapshot, so a restore comes back
-  fully optimised."""
+  fully optimised. torch.compile's helper processes are closed just before the snapshot
+  (stage 10, snapshot_trim.py), so they are not captured and restored every time."""
 
   @modal.enter(snap=True)
   def load(self) -> None:
@@ -300,6 +302,11 @@ class Bf16Opt:
     report["optimized_2k_12step_seconds"] = _time_2k(self.engine, 12)
     torch.cuda.synchronize()
     torch.cuda.empty_cache()
+    import snapshot_trim
+
+    report["compile_helpers"] = snapshot_trim.shutdown_compile_helpers()
+    report["memory_at_snapshot"] = {k: v for k, v in snapshot_trim.memory_report().items()
+                                    if k != "helpers"}
     self.engine.served = 0
     self.engine.build_report = report
     print("build report:", report)
