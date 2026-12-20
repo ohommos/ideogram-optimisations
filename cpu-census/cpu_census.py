@@ -13,6 +13,7 @@ import os
 import re
 import statistics
 import subprocess
+import sys
 import time
 from collections import Counter, defaultdict
 
@@ -74,6 +75,25 @@ int main(int argc, char** argv){
 }
 """
 
+CPUID_C = r"""
+#include <stdio.h>
+#include <string.h>
+#include <cpuid.h>
+int main(){
+  unsigned a,b,c,d; char brand[49]={0};
+  for(unsigned i=0;i<3;i++){ __cpuid(0x80000002+i,a,b,c,d);
+    memcpy(brand+16*i,&a,4);memcpy(brand+16*i+4,&b,4);memcpy(brand+16*i+8,&c,4);memcpy(brand+16*i+12,&d,4);}
+  __cpuid(1,a,b,c,d);
+  unsigned fam=((a>>8)&0xf)+((a>>20)&0xff), mod=((a>>4)&0xf)|(((a>>16)&0xf)<<4), step=a&0xf;
+  unsigned l7b=0,l7c=0,l7d=0,l71a=0; __cpuid_count(7,0,a,l7b,l7c,l7d); __cpuid_count(7,1,l71a,b,c,d);
+  __cpuid(0,a,b,c,d); char ven[13]={0}; memcpy(ven,&b,4);memcpy(ven+4,&d,4);memcpy(ven+8,&c,4);
+  printf("{\"brand\":\"%s\",\"vendor\":\"%s\",\"family\":%u,\"model\":%u,\"stepping\":%u,"
+         "\"max_leaf\":%u,\"leaf7_ebx\":%u,\"leaf7_ecx\":%u,\"leaf7_edx\":%u,\"leaf7_1_eax\":%u}\n",
+         brand,ven,fam,mod,step,a,l7b,l7c,l7d,l71a);
+  return 0;
+}
+"""
+
 FLAGS = ["avx2", "avx512f", "avx512bw", "avx512_vnni", "avx512_bf16", "avx512_fp16",
          "avx_vnni", "amx_tile", "amx_bf16", "amx_int8", "amx_fp16", "sha_ni", "vaes"]
 SECRET_HINTS = ("TOKEN", "SECRET", "KEY", "PASSWORD", "AUTH")
@@ -127,7 +147,24 @@ def cpu_info():
         "sys_caches": caches,
         "bugs": first.get("bugs"),
         "address_sizes": first.get("address sizes"),
+        "bogomips": first.get("bogomips"),
+        "all_flags": sorted(flags),
+        "raw_cpuid": raw_cpuid(),
     }
+
+
+def raw_cpuid():
+    """Ask the CPU directly; /proc/cpuinfo under gVisor hides the model name."""
+    os.makedirs("/tmp/b", exist_ok=True)
+    with open("/tmp/b/cpuid.c", "w") as f:
+        f.write(CPUID_C)
+    r = sh("gcc -O1 /tmp/b/cpuid.c -o /tmp/b/cpuid && /tmp/b/cpuid")
+    try:
+        d = json.loads(r.splitlines()[-1])
+        d["brand"] = d["brand"].strip()
+        return d
+    except Exception:  # noqa: BLE001
+        return {"raw": r}
 
 
 def host_info():
@@ -153,6 +190,13 @@ def host_info():
         "dmi_sysfs": dmi,
         "lspci": sh("lspci 2>&1 | head -30"),
         "dmesg_head": sh("dmesg 2>&1 | head -15"),
+        "vulnerabilities": sh("grep -r . /sys/devices/system/cpu/vulnerabilities/ 2>&1 | sed 's#.*/##' | head -20"),
+        "proc_cmdline": read("/proc/cmdline", 500),
+        "proc_self_cgroup": read("/proc/self/cgroup", 500),
+        "cgroup_files": sh("ls /sys/fs/cgroup 2>&1 | head -40"),
+        "edac_mc": sh("ls /sys/devices/system/edac/mc 2>&1 | head"),
+        "hugepages": sh("grep -i huge /proc/meminfo"),
+        "sandbox_hint": sh("dmesg 2>&1 | grep -i -m3 -E 'gvisor|runsc'; ls /proc/self/ | grep -c . "),
         "boot_id": read("/proc/sys/kernel/random/boot_id", 100),
         "modal_env": env,
         "public_ip_info": sh("curl -s -m 5 https://ipinfo.io/json"),
@@ -192,35 +236,67 @@ def bench(mem_gib, n_threads):
     return out
 
 
-def torch_bench(n_threads):
-    out = {}
-    import torch
-    torch.set_num_threads(n_threads)
-    out["torch_version"] = torch.__version__
-    out["torch_cpu_capability"] = torch.backends.cpu.get_cpu_capability()
-    out["torch_threads"] = torch.get_num_threads()
-    try:
-        out["mkldnn_bf16_supported"] = bool(torch.ops.mkldnn._is_mkldnn_bf16_supported())
-    except Exception:  # noqa: BLE001
-        out["mkldnn_bf16_supported"] = None
+TORCH_BENCH_PY = r"""
+import json, sys, time
+import torch
+n_threads = int(sys.argv[1])
+torch.set_num_threads(n_threads)
+out = {"torch_version": torch.__version__,
+       "torch_cpu_capability": torch.backends.cpu.get_cpu_capability(),
+       "torch_threads": torch.get_num_threads()}
+try:
+    out["mkldnn_bf16_supported"] = bool(torch.ops.mkldnn._is_mkldnn_bf16_supported())
+except Exception:
+    out["mkldnn_bf16_supported"] = None
 
-    def gflops(m, k, nn, dtype, reps):
-        a = torch.randn(m, k, dtype=dtype)
-        b = torch.randn(k, nn, dtype=dtype)
+def emit():
+    print(json.dumps(out), flush=True)
+
+def gflops(m, k, nn, dtype, reps, budget_s=8.0):
+    a = torch.randn(m, k, dtype=dtype); b = torch.randn(k, nn, dtype=dtype)
+    t = time.perf_counter(); torch.matmul(a, b); first = time.perf_counter() - t
+    if first * reps > budget_s:
+        reps = 0
+    t = time.perf_counter()
+    for _ in range(reps):
         torch.matmul(a, b)
-        t = time.perf_counter()
-        for _ in range(reps):
-            torch.matmul(a, b)
-        dt = (time.perf_counter() - t) / reps
-        return round(2 * m * k * nn / dt / 1e9, 1)
+    dt = (time.perf_counter() - t) / reps if reps else first
+    return round(2 * m * k * nn / dt / 1e9, 1)
 
-    # square matmuls, and an encoder-shaped one (320 tokens x 4096 hidden -> 12288 MLP)
-    out["gflops_fp32_2048"] = gflops(2048, 2048, 2048, torch.float32, 5)
-    out["gflops_bf16_2048"] = gflops(2048, 2048, 2048, torch.bfloat16, 5)
+# probe bf16 on a small matmul first: some CPUs (no avx512_bf16) hit a very slow fallback
+out["gflops_bf16_probe_512"] = gflops(512, 512, 512, torch.bfloat16, 3); emit()
+out["gflops_fp32_2048"] = gflops(2048, 2048, 2048, torch.float32, 5); emit()
+enc32 = gflops(320, 4096, 12288, torch.float32, 5)
+out["gflops_fp32_encoder_shape"] = enc32; emit()
+FL = 2 * 6.95e9 * 320  # Qwen3-VL 8B text part, ~6.95e9 non-embedding params, 320-token prompt
+out["est_encoder_s_320tok_fp32"] = round(FL / (enc32 * 1e9), 2) if enc32 else None
+if out["gflops_bf16_probe_512"] >= 20:
+    out["gflops_bf16_2048"] = gflops(2048, 2048, 2048, torch.bfloat16, 5); emit()
     enc = gflops(320, 4096, 12288, torch.bfloat16, 5)
     out["gflops_bf16_encoder_shape"] = enc
-    # Qwen3-VL 8B text part ~6.95e9 non-embedding params (13.9 GB bf16) -> ~2*6.95e9*320 flops for a 320-token prompt
-    out["est_encoder_s_320tok_bf16"] = round(2 * 6.95e9 * 320 / (enc * 1e9), 2) if enc else None
+    out["est_encoder_s_320tok_bf16"] = round(FL / (enc * 1e9), 2) if enc else None
+else:
+    out["bf16_skipped_slow_fallback"] = True
+    out["est_encoder_s_320tok_bf16"] = round(FL / (out["gflops_bf16_probe_512"] * 1e9), 1)
+emit()
+"""
+
+
+def torch_bench(n_threads):
+    with open("/tmp/b/tb.py", "w") as f:
+        f.write(TORCH_BENCH_PY)
+    try:
+        r = subprocess.run([sys.executable, "/tmp/b/tb.py", str(n_threads)],
+                           capture_output=True, text=True, timeout=90)
+        lines, err, timed_out = r.stdout.strip().splitlines(), r.stderr[-500:], False
+    except subprocess.TimeoutExpired as e:
+        so = e.stdout.decode() if isinstance(e.stdout, bytes) else (e.stdout or "")
+        lines, err, timed_out = so.strip().splitlines(), "timeout", True
+    out = json.loads(lines[-1]) if lines else {}
+    if timed_out:
+        out["torch_timeout"] = True
+    if not lines:
+        out["torch_err"] = err
     return out
 
 
@@ -252,16 +328,17 @@ def run_census(shape, cpu, mem_gib):
     except Exception as e:  # noqa: BLE001
         rec["bench_err"] = repr(e)
     rec["in_container_s"] = round(time.perf_counter() - t0, 1)
+    print(f"done {shape} in {rec['in_container_s']}s", flush=True)
     return rec
 
 
-@app.function(image=image, cpu=8.0, memory=32768, timeout=600, scaledown_window=2,
+@app.function(image=image, cpu=8.0, memory=32768, timeout=240, scaledown_window=2,
               **_single_use_kwargs())
 def census_big(i: int):
     return run_census("8c-32g", 8.0, 32)
 
 
-@app.function(image=image, cpu=2.0, memory=4096, timeout=600, scaledown_window=2,
+@app.function(image=image, cpu=2.0, memory=4096, timeout=240, scaledown_window=2,
               **_single_use_kwargs())
 def census_small(i: int):
     return run_census("2c-4g", 2.0, 4)
@@ -272,7 +349,7 @@ def summarize(recs):
     by_cpu = defaultdict(list)
     for r in recs:
         c = r.get("cpu", {})
-        key = (r["shape"], c.get("model_name") or "?")
+        key = (r["shape"], c.get("raw_cpuid", {}).get("brand") or c.get("model_name") or "?")
         by_cpu[key].append(r)
     for (shape, model), rs in sorted(by_cpu.items(), key=lambda kv: (kv[0][0], -len(kv[1]))):
         fl = rs[0].get("cpu", {}).get("flags_of_interest", {})
