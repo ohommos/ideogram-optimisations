@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ideogram 4.6 Dev tester</title>
+<style>
+  :root { --bg:#f7f7f5; --card:#fff; --ink:#1d1d1b; --muted:#6b6b66; --line:#e3e3de; --accent:#2f5bd3; --bad:#b3261e; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#161615; --card:#1f1f1d; --ink:#ececea; --muted:#a3a39d; --line:#33332f; --accent:#7b9cff; --bad:#ff8a80; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.45 system-ui, -apple-system, sans-serif; background:var(--bg); color:var(--ink); }
+  main { max-width:1200px; margin:0 auto; padding:24px; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  p.sub { color:var(--muted); margin:0 0 20px; }
+  .grid { display:grid; grid-template-columns:380px 1fr; gap:20px; align-items:start; }
+  @media (max-width:900px) { .grid { grid-template-columns:1fr; } }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; }
+  label { display:block; font-weight:600; font-size:13px; margin:12px 0 4px; }
+  label .hint { font-weight:400; color:var(--muted); }
+  input[type=text], input[type=number], input[type=password], textarea, select {
+    width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--ink); font:inherit; }
+  textarea { min-height:90px; resize:vertical; }
+  .row { display:flex; gap:10px; } .row > div { flex:1; }
+  .targets label { font-weight:400; display:flex; gap:8px; align-items:center; margin:6px 0; }
+  button { margin-top:16px; width:100%; padding:10px; border:0; border-radius:6px; background:var(--accent); color:#fff; font:inherit; font-weight:600; cursor:pointer; }
+  button:disabled { opacity:.6; cursor:progress; }
+  .thumbs { display:flex; gap:6px; flex-wrap:wrap; margin-top:6px; }
+  .thumbs img { height:60px; border-radius:4px; border:1px solid var(--line); }
+  .result { margin-bottom:16px; }
+  .result h3 { margin:0 0 6px; font-size:15px; }
+  .result .imgs { display:flex; gap:8px; flex-wrap:wrap; }
+  .result .imgs a img { max-width:100%; max-height:420px; border-radius:6px; border:1px solid var(--line); }
+  .stats { color:var(--muted); font-size:13px; margin:6px 0 0; }
+  .error { color:var(--bad); }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  th { color:var(--muted); font-weight:600; }
+  .scroll { overflow-x:auto; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Ideogram 4.6 Dev tester</h1>
+  <p class="sub">Magic prompt is off: your prompt goes to the model as written. All four endpoints run the same model at different precisions on an H100, with the same seed, so you can compare quality side by side. Upload one or more photos to edit them; leave photos empty for text-to-image.</p>
+  <div class="grid">
+    <form class="card" id="form">
+      <label>Access key</label>
+      <input type="password" id="key" autocomplete="off">
+      <label>Run on <span class="hint">(pick several to compare)</span></label>
+      <div class="targets" id="targets">Loading…</div>
+      <label>Prompt</label>
+      <textarea id="prompt" placeholder="e.g. change her jacket to deep green, keep everything else the same"></textarea>
+      <label>Photos <span class="hint">(optional; refer to them as image 1, image 2…)</span></label>
+      <input type="file" id="files" accept="image/*" multiple>
+      <div class="thumbs" id="thumbs"></div>
+      <div class="row">
+        <div><label>Long side for photos <span class="hint">px</span></label><input type="number" id="long_side" value="2048" step="32" min="256" max="4096"></div>
+        <div><label>Batch</label><input type="number" id="batch" value="1" min="1" max="8"></div>
+      </div>
+      <div class="row">
+        <div><label>Width <span class="hint">(no photos)</span></label><input type="number" id="width" value="2048" step="16"></div>
+        <div><label>Height</label><input type="number" id="height" value="2048" step="16"></div>
+      </div>
+      <div class="row">
+        <div><label>Steps</label><input type="number" id="steps" value="12" min="1" max="50"></div>
+        <div><label>Seed <span class="hint">(blank = random)</span></label><input type="text" id="seed"></div>
+      </div>
+      <label style="font-weight:400;display:flex;gap:8px;align-items:center"><input type="checkbox" id="snapback" checked> Keep unedited pixels exact (snapback)</label>
+      <button type="submit" id="go">Generate</button>
+    </form>
+    <div>
+      <div id="results"></div>
+      <div class="card">
+        <h3 style="margin:0 0 8px;font-size:15px">Run log</h3>
+        <div class="scroll"><table>
+          <thead><tr><th>Time</th><th>Endpoint</th><th>GPU</th><th>Size</th><th>Batch</th><th>Steps</th><th>Cold</th><th>Load s</th><th>Infer s</th><th>s/img</th><th>Round trip s</th><th>Peak GB</th></tr></thead>
+          <tbody id="log"></tbody>
+        </table></div>
+      </div>
+    </div>
+  </div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const keyInput = $("key");
+keyInput.value = localStorage.getItem("ideogramKey") || "";
+keyInput.addEventListener("change", () => localStorage.setItem("ideogramKey", keyInput.value));
+
+let photos = [];
+$("files").addEventListener("change", async (e) => {
+  photos = [];
+  $("thumbs").replaceChildren();
+  for (const file of e.target.files) {
+    const data = await new Promise((resolve) => { const r = new FileReader(); r.onload = () => resolve(r.result); r.readAsDataURL(file); });
+    photos.push(data);
+    const img = document.createElement("img"); img.src = data; img.alt = file.name; $("thumbs").appendChild(img);
+  }
+});
+
+fetch("api/targets").then((r) => r.json()).then((targets) => {
+  const box = $("targets"); box.replaceChildren();
+  Object.entries(targets).forEach(([name, label], i) => {
+    const l = document.createElement("label");
+    const c = document.createElement("input"); c.type = "checkbox"; c.value = name; c.checked = true;
+    l.appendChild(c); l.appendChild(document.createTextNode(label)); box.appendChild(l);
+  });
+});
+
+function addLog(r) {
+  const tr = document.createElement("tr");
+  const cells = [new Date().toLocaleTimeString(), r.endpoint, r.gpu, `${r.width}×${r.height}`, r.batch, r.steps,
+    r.cold_start ? "yes" : "no", r.model_load_seconds, r.inference_seconds, r.seconds_per_image, r.round_trip_seconds, r.peak_gpu_memory_gb];
+  for (const v of cells) { const td = document.createElement("td"); td.textContent = v ?? ""; tr.appendChild(td); }
+  $("log").prepend(tr);
+}
+
+function showResult(target, r) {
+  const box = document.createElement("div"); box.className = "card result";
+  const h = document.createElement("h3"); h.textContent = target; box.appendChild(h);
+  if (r.error || r.detail) {
+    const p = document.createElement("p"); p.className = "error"; p.textContent = r.error || JSON.stringify(r.detail); box.appendChild(p);
+  } else {
+    const imgs = document.createElement("div"); imgs.className = "imgs";
+    for (const b64 of r.images) {
+      const src = `data:image/${r.format};base64,${b64}`;
+      const a = document.createElement("a"); a.href = src; a.download = `${r.endpoint}-${r.seed}.${r.format === "png" ? "png" : "jpg"}`;
+      const img = document.createElement("img"); img.src = src; img.alt = "result"; a.appendChild(img); imgs.appendChild(a);
+    }
+    box.appendChild(imgs);
+    const s = document.createElement("p"); s.className = "stats";
+    s.textContent = `${r.gpu} · ${r.weights} · ${r.width}×${r.height} · batch ${r.batch} · ${r.steps} steps · seed ${r.seed} · ` +
+      `${r.inference_seconds}s inference (${r.seconds_per_image}s/image) · ${r.round_trip_seconds}s round trip` +
+      (r.cold_start ? ` · cold start, model load ${r.model_load_seconds}s` : "") + ` · peak ${r.peak_gpu_memory_gb} GB`;
+    box.appendChild(s);
+    addLog(r);
+  }
+  $("results").prepend(box);
+}
+
+$("form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const targets = [...document.querySelectorAll("#targets input:checked")].map((c) => c.value);
+  if (!targets.length) { alert("Pick at least one endpoint"); return; }
+  const body = {
+    prompt: $("prompt").value, images: photos, long_side: Number($("long_side").value) || null,
+    batch: Number($("batch").value), steps: Number($("steps").value), seed: $("seed").value,
+    snapback: $("snapback").checked,
+  };
+  if (!photos.length) { body.width = Number($("width").value); body.height = Number($("height").value); }
+  $("go").disabled = true; $("go").textContent = `Running on ${targets.length} endpoint(s)… cold starts can take a few minutes`;
+  await Promise.all(targets.map(async (target) => {
+    try {
+      const res = await fetch("api/generate", { method: "POST", headers: { "content-type": "application/json", "x-api-key": keyInput.value }, body: JSON.stringify({ ...body, target }) });
+      showResult(target, await res.json());
+    } catch (err) { showResult(target, { error: String(err) }); }
+  }));
+  $("go").disabled = false; $("go").textContent = "Generate";
+});
+</script>
+</body>
+</html>
