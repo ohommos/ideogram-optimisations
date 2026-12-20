@@ -371,7 +371,17 @@ def build_hub(out: Path) -> None:
     pg = link("open", PAGES[key]) if key in PAGES else ""
     clean = lambda t: esc(re.sub(r"`([^`]+)`", r"\1", t.replace("**", "")))
     body_rows += el("tr", el("td", esc(tag)) + el("td", clean(change)) + el("td", clean(result)) + el("td", pg))
-  body = (el("p", el("b", "2K photo edit, 12 steps: 13.38 s with stock code → 6.88 s with all lossless stages (test code). "
+  final = ""
+  if (out / "final" / "index.html").exists():
+    final = (el("h2", "Final deployment (live)")
+             + el("p", el("b", "Deployed endpoints, warm 2K edit median over 20 photos: 12 steps 6.95 s, TurboTime 8 steps 4.82 s.")
+                  + " Steps, size and the other parameters are set per request (defaults 12 / 8 and 2K). "
+                    "Requests need the Modal proxy token and a password; without the token they are refused in about 0.3 s "
+                    "before any GPU starts.")
+             + el("p", el("b", link("Final deployment report", "final/")) + " · "
+                  + el("b", link("Zoom and compare tool", "final-tool/"))
+                  + " (original, 12 steps and Turbo 8 side by side, synced zoom)", class_="big"))
+  body = (final + el("p", el("b", "2K photo edit, 12 steps: 13.38 s with stock code → 6.88 s with all lossless stages (test code). "
                          "TurboTime 8 steps: 4.78 s."), class_="big")
           + el("p", "Every stage page shows the input photo, the outputs before and after, timings and pixel differences. "
                     "Stages 7 and 9 are test code (modal run); the deployed h100-bf16-opt has stages 5 and 8.", class_="note")
@@ -416,6 +426,28 @@ def build_redirects(out: Path) -> None:
         shutil.copy2(src, out / n)
 
 
+def build_final(out: Path) -> None:
+  """Final deployment report (results/final) and the zoom and compare tool (make_compare_tool.py)."""
+  final = RESULTS / "final"
+  if not (final / "index.html").exists():
+    return
+  dest = out / "final"
+  dest.mkdir(parents=True, exist_ok=True)
+  shutil.copytree(final / "web", dest / "web", dirs_exist_ok=True)
+  text = (final / "index.html").read_text()
+  h1 = "Final deployment report: Ideogram 4.6 Dev on Modal H100" + LT + "/h1>"
+  if "final-tool/" not in text and h1 in text:
+    text = text.replace(h1, h1 + el("p", el("b", link("Open the zoom and compare tool", "../final-tool/"))
+                                    + " (original, 12 steps and Turbo 8 side by side, full size, synced zoom). "
+                                    + link("All results", "../")))
+  (dest / "index.html").write_text(text)
+  sys.path.insert(0, str(ROOT))
+  import make_compare_tool  # noqa: PLC0415
+  photos = ROOT / "final-photos"
+  full = (final / "Final12").is_dir() and (final / "FinalTurbo8").is_dir() and (photos / "originals").is_dir()
+  make_compare_tool.main(final, photos, out / "final-tool", full)
+
+
 def main(out_dir: str) -> None:
   out = Path(out_dir)
   out.mkdir(parents=True, exist_ok=True)
@@ -429,6 +461,7 @@ def main(out_dir: str) -> None:
     if d.name not in PAGES and (d / "index.html").exists():
       shutil.copytree(d, out / d.name, dirs_exist_ok=True)
       PAGES[d.name] = d.name + "/"
+  build_final(out)
   build_redirects(out)
   build_hub(out)
   print("built", out)
