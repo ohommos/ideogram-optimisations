@@ -1,0 +1,36 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>bf16 optimisation check</title><style>body{font-family:system-ui;margin:24px;max-width:1400px} .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px} figure{margin:0} figure img{width:100%;border:1px solid #ccc;border-radius:6px} td,th{border:1px solid #ddd;padding:4px 8px;font-size:13px} table{border-collapse:collapse} .wide img{width:100%;border:1px solid #ccc}</style><h1>bf16 optimisation check</h1><p><b>Prompt: </b>make the jacket bright red, keep everything else the same. Seed 7, output 1344×2048, H100 80GB.</p><div class="g"><figure><img src="input.jpg" loading="lazy"><figcaption>input (CC0 photo)</figcaption></figure><figure><img src="original_12.jpg" loading="lazy"><figcaption>original bf16, 12 steps — 13.38 s</figcaption></figure><figure><img src="optimized_12.jpg" loading="lazy"><figcaption>optimized bf16, 12 steps — 8.02 s</figcaption></figure><figure><img src="turbo_8.jpg" loading="lazy"><figcaption>TurboTime, 8 steps — 5.82 s</figcaption></figure><figure><img src="turbo_4.jpg" loading="lazy"><figcaption>TurboTime, 4 steps — 3.55 s</figcaption></figure><figure><img src="whole_default_4.jpg" loading="lazy"><figcaption>Turbo 4, whole-model compile — 3.59 s</figcaption></figure><figure><img src="whole_reduce_overhead_8.jpg" loading="lazy"><figcaption>Turbo 8, whole-model + CUDA graphs — 5.85 s</figcaption></figure></div><h2>Detail crops (input / optimized 12 / turbo 8 / turbo 4)</h2><div class="wide"><img src="detail-crops.jpg" loading="lazy"></div><h2>Timings</h2><table><tr><th>stage</th><th>steps</th><th>generation s</th><th>text enc s</th><th>decode s</th><th>peak GPU GB</th></tr><tr><td>original_4</td><td>4</td><td>5.32</td><td>0.693</td><td>0.186</td><td>43.97</td></tr><tr><td>maskfree_sdpa_4</td><td>4</td><td>4.52</td><td>0.692</td><td>0.186</td><td>43.97</td></tr><tr><td>maskfree_best_4</td><td>4</td><td>3.91</td><td>0.693</td><td>0.19</td><td>43.97</td></tr><tr><td>compiled_4</td><td>4</td><td>3.53</td><td>0.692</td><td>0.189</td><td>43.97</td></tr><tr><td>original_12</td><td>12</td><td>13.38</td><td>0.693</td><td>0.186</td><td>43.97</td></tr><tr><td>optimized_12</td><td>12</td><td>8.02</td><td>0.693</td><td>0.191</td><td>43.97</td></tr><tr><td>turbo_4</td><td>4</td><td>3.55</td><td>0.695</td><td>0.19</td><td>43.97</td></tr><tr><td>turbo_4_rerun</td><td>4</td><td>3.59</td><td>0.693</td><td>0.197</td><td>43.97</td></tr><tr><td>turbo_8</td><td>8</td><td>5.82</td><td>0.69</td><td>0.193</td><td>43.97</td></tr><tr><td>whole_default_4</td><td>4</td><td>3.59</td><td>0.694</td><td>0.197</td><td>43.97</td></tr><tr><td>whole_default_8</td><td>8</td><td>5.86</td><td>0.695</td><td>0.196</td><td>43.97</td></tr><tr><td>whole_reduce_overhead_4</td><td>4</td><td>3.61</td><td>0.695</td><td>0.199</td><td>43.96</td></tr><tr><td>whole_reduce_overhead_8</td><td>8</td><td>5.85</td><td>0.695</td><td>0.197</td><td>43.96</td></tr></table><h2>Other measurements</h2><pre>{
+  &quot;weights_load_seconds&quot;: 66.2,
+  &quot;gpu&quot;: &quot;NVIDIA H100 80GB HBM3&quot;,
+  &quot;attention_benchmark&quot;: {
+    &quot;attention_backend&quot;: &quot;sdpa&quot;,
+    &quot;attention_ms_at_2k&quot;: {
+      &quot;sdpa&quot;: 6.69,
+      &quot;flash&quot;: 15.26,
+      &quot;cudnn&quot;: 6.95,
+      &quot;flash_fa3&quot;: &quot;unavailable (ModuleNotFoundError)&quot;
+    }
+  },
+  &quot;compiled&quot;: &quot;34 transformer blocks (dynamic shapes)&quot;,
+  &quot;compile_and_warmup_seconds&quot;: 17.5,
+  &quot;turbo_merge&quot;: {
+    &quot;lora_modules_merged&quot;: 204,
+    &quot;lora_file&quot;: &quot;ideogram_4_turbotime_v1.safetensors&quot;,
+    &quot;strength&quot;: 1.0
+  },
+  &quot;turbo_run_weights_load_seconds&quot;: 135.4,
+  &quot;turbo_run_compiled&quot;: &quot;34 transformer blocks (dynamic shapes)&quot;,
+  &quot;turbo_run_turbo_merge&quot;: {
+    &quot;lora_modules_merged&quot;: 204,
+    &quot;lora_file&quot;: &quot;ideogram_4_turbotime_v1.safetensors&quot;,
+    &quot;strength&quot;: 1.0
+  },
+  &quot;turbo_run_compile_and_warmup_seconds&quot;: 12.8,
+  &quot;whole_run_weights_load_seconds&quot;: 67.0,
+  &quot;whole_run_turbo_merge&quot;: {
+    &quot;lora_modules_merged&quot;: 204,
+    &quot;lora_file&quot;: &quot;ideogram_4_turbotime_v1.safetensors&quot;,
+    &quot;strength&quot;: 1.0
+  },
+  &quot;whole_default_compile_and_warmup_seconds&quot;: 42.1,
+  &quot;whole_reduce_overhead_compile_and_warmup_seconds&quot;: 35.7
+}</pre>
