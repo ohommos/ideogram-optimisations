@@ -102,6 +102,7 @@ download_image = modal.Image.debian_slim(python_version="3.12").pip_install(
   volumes={WEIGHTS_ROOT: weights},
   secrets=[modal.Secret.from_name("huggingface")],
   timeout=3 * 3600,
+  scaledown_window=IDLE_SECONDS,
 )
 def download(which: str = "bf16,fp8,nf4,int8") -> None:
   """Download weights into the volume. Skips the magic-prompt LoRA (not used)."""
@@ -655,7 +656,7 @@ def fa3_test(image_b64: str, prompt: str, seed: int = 7) -> dict:
   except Exception as error:  # noqa: BLE001
     out["fa3_load_error"] = f"{type(error).__name__}: {error}"
     out["fa3_load_traceback"] = traceback.format_exc()[-3000:]
-  out["torch"] = torch.__version__
+  out["torch"] = str(torch.__version__)  # plain str: TorchVersion needs torch to unpickle locally
   turbo_opt.compile_blocks(transformer)
   req = {"prompt": prompt, "images": [image_b64], "long_side": 2048, "seed": seed}
   out["weights_load_seconds"] = engine.load_seconds
@@ -757,7 +758,7 @@ def lossless_test(image_b64: str, prompt: str, seed: int = 7, fa3: bool = True, 
     except Exception as error:  # noqa: BLE001
       out["fa3_load_error"] = f"{type(error).__name__}: {error}"
   turbo_opt.compile_blocks(transformer)
-  out["torch"] = torch.__version__
+  out["torch"] = str(torch.__version__)  # plain str: TorchVersion needs torch to unpickle locally
   out["weights_load_seconds"] = engine.load_seconds
   req = {"prompt": prompt, "images": [image_b64], "long_side": 2048, "seed": seed}
 
