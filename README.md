@@ -3,6 +3,8 @@
 Self-hosting Ideogram 4.6 Dev (9.3B, open weights) on Modal serverless GPUs with scale to zero.
 The main workload is 2K edits of photos of people. Magic prompt is off.
 
+Main report (all stages, costs, hosting research): https://claude.ai/artifact/JWf7jpZGDf968LvwJ6azbY
+
 Every optimisation stage is one commit with an annotated tag (`stage-N-...`). Results for a
 stage (images, `summary.json`, timing logs) go under `results/stage-N/`.
 
@@ -47,8 +49,8 @@ stage (images, `summary.json`, timing logs) go under `results/stage-N/`.
 | **Total** | **6.88 s** | **4.78 s** |
 
 The transformer runs at roughly 73% of the H100's bf16 peak, so further lossless gains inside the
-blocks are small. Stages 7 and 9 are test code (`modal run`). They are **not in the deployed
-classes yet**: that needs a deploy, ideally as a separate Modal app so the other variants keep
+blocks are small. Stages 7 and 9 are test code (`modal run`), and stage 10 is in `Bf16Opt`'s code but
+not deployed. None of them is **in the deployed classes yet**: that needs a deploy, ideally as a separate Modal app so the other variants keep
 their snapshots.
 
 TurboTime LoRA (`akhaliq/Ideogram-4.6-dev-TurboTime`) has a **non-commercial** licence: test only.
