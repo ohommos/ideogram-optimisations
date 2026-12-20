@@ -30,8 +30,10 @@ IDEOGRAM_COMMIT = "8d4685de27e2ba222dee8c757842c923f4cbb67d"
 COMFY_COMMIT = "aedb322f9891a5360c6bbca79790f03b40c0b40f"
 HERE = os.path.dirname(os.path.abspath(__file__))
 GPU = "H100"
-# Idle time before a container shuts down. 2 s is Modal's minimum (testing phase: no
-# paying for idle GPUs). A request can also ask for an immediate stop: "shutdown_after".
+# Idle time for functions created from 2026-12-20 on (2 s is Modal's minimum; testing
+# phase, no paying for idle GPUs). New classes should also route requests through _run so
+# a request can ask for an immediate stop with "shutdown_after". Already-deployed classes
+# keep 180 s: changing them would invalidate their GPU snapshots.
 IDLE_SECONDS = 2
 
 app = modal.App(APP_NAME)
@@ -101,7 +103,6 @@ download_image = modal.Image.debian_slim(python_version="3.12").pip_install(
   volumes={WEIGHTS_ROOT: weights},
   secrets=[modal.Secret.from_name("huggingface")],
   timeout=3 * 3600,
-  scaledown_window=IDLE_SECONDS,
 )
 def download(which: str = "bf16,fp8,nf4,int8") -> None:
   """Download weights into the volume. Skips the magic-prompt LoRA (not used)."""
@@ -152,7 +153,7 @@ def _authorized_run(engine, req: dict) -> dict:
   token = str(req.pop("token", ""))
   if not hmac.compare_digest(token, os.environ["API_TOKEN"]):
     return {"error": "unauthorized"}
-  return _run(engine, req)
+  return engine.run(req)
 
 
 def _run(engine, req: dict) -> dict:
@@ -192,7 +193,7 @@ class Bf16:
 
   @modal.method()
   def run(self, req: dict) -> dict:
-    return _run(self.engine, req)
+    return self.engine.run(req)
 
 
 @app.cls(image=pipeline_image, **GPU_DEFAULTS)
@@ -216,7 +217,7 @@ class Fp8:
 
   @modal.method()
   def run(self, req: dict) -> dict:
-    return _run(self.engine, req)
+    return self.engine.run(req)
 
 
 @app.cls(image=pipeline_image, **GPU_DEFAULTS)
@@ -240,7 +241,7 @@ class Nf4:
 
   @modal.method()
   def run(self, req: dict) -> dict:
-    return _run(self.engine, req)
+    return self.engine.run(req)
 
 
 @app.cls(image=comfy_image, **GPU_DEFAULTS)
@@ -264,7 +265,7 @@ class Int8:
 
   @modal.method()
   def run(self, req: dict) -> dict:
-    return _run(self.engine, req)
+    return self.engine.run(req)
 
 
 def _time_2k(engine, steps: int) -> float:
@@ -315,7 +316,7 @@ class Bf16Opt:
 
   @modal.method()
   def run(self, req: dict) -> dict:
-    return _run(self.engine, req)
+    return self.engine.run(req)
 
 
 @app.function(image=turbo_image, gpu=GPU, volumes={WEIGHTS_ROOT: weights}, timeout=1500,
@@ -580,7 +581,7 @@ def _install_fa3():
 
   import turbo_opt
 
-  fa3 = get_kernel(FA3_REPO)
+  fa3 = get_kernel(FA3_REPO, version=1)  # kernels requires an explicit version
   stock = turbo_opt._attend
 
   def attend(q, k, v):  # (B, H, L, D) like SDPA
