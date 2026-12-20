@@ -134,7 +134,7 @@ GPU_DEFAULTS = dict(
   gpu=GPU,
   volumes={WEIGHTS_ROOT: weights},
   timeout=900,
-  scaledown_window=IDLE_SECONDS,
+  scaledown_window=180,  # deployed classes: unchanged, so their GPU snapshots stay valid
   max_containers=1,
   # API_TOKEN: shared with the tester server on the VPS; every request must carry it.
   secrets=[modal.Secret.from_name("ideogram-api")],

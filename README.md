@@ -29,7 +29,7 @@ stage (images, `summary.json`, timing logs) go under `results/stage-N/`.
 | stage-5-bf16-opt | Mask-free attention + per-block compile | 12 steps 13.38 s -> 8.02 s; 2048x2048 21 s -> 9.9 s; output unchanged |
 | stage-6-turbo-wholegraph | TurboTime LoRA, whole-graph compile, CUDA graphs | Turbo 4 steps 3.55 s, 8 steps 5.82 s; whole-graph/CUDA graphs no gain |
 | stage-7-fa3-small-wins | FlashAttention 3, cached projections, last-block skip | see results/stage-7 |
-| stage-8-idle-2s | 2 s idle shutdown, `shutdown_after` request flag | testing-phase cost control |
+| stage-8-idle-2s | 2 s idle on new functions only, `shutdown_after` helper for new classes | deployed classes untouched (keeps snapshots) |
 
 TurboTime LoRA (`akhaliq/Ideogram-4.6-dev-TurboTime`) has a **non-commercial** licence: test only.
 
