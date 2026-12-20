@@ -65,6 +65,15 @@ turbo_image = (
   .add_local_file(os.path.join(HERE, "turbo_opt.py"), "/root/turbo_opt.py")
 )
 
+fa3_image = (  # FlashAttention 3 (Hopper) from the Hugging Face kernel hub, prebuilt
+  pipeline_base
+  .apt_install("build-essential")
+  .pip_install("kernels")
+  .add_local_file(os.path.join(HERE, "engine.py"), "/root/engine.py")
+  .add_local_file(os.path.join(HERE, "turbo_opt.py"), "/root/turbo_opt.py")
+  .add_local_file(os.path.join(HERE, "small_wins.py"), "/root/small_wins.py")
+)
+
 comfy_image = (
   modal.Image.debian_slim(python_version="3.12")
   .apt_install("git", "libgl1", "libglib2.0-0")
@@ -535,6 +544,272 @@ def run_whole(image: str, prompt: str, out_dir: str = "results/compare", steps: 
     else:
       summary[f"whole_run_{key}" if not key.startswith("whole_") else key] = value
   summary_path.write_text(json.dumps(summary, indent=2))
+  print(json.dumps(result, indent=2))
+
+
+FA3_REPO = "kernels-community/flash-attn3"
+
+
+def _install_fa3():
+  """Load FA3 and route turbo_opt's mask-free attention through it when BACKEND == "fa3"."""
+  import torch.nn.functional as F
+  from kernels import get_kernel
+
+  import turbo_opt
+
+  fa3 = get_kernel(FA3_REPO)
+  stock = turbo_opt._attend
+
+  def attend(q, k, v):  # (B, H, L, D) like SDPA
+    if turbo_opt.BACKEND != "fa3":
+      return stock(q, k, v)
+    out = fa3.flash_attn_func(q.transpose(1, 2), k.transpose(1, 2), v.transpose(1, 2))
+    out = out[0] if isinstance(out, (tuple, list)) else out
+    return out.transpose(1, 2)
+
+  turbo_opt._attend = attend
+  return fa3, F
+
+
+def _bench_attention(seq_len: int) -> dict:
+  """Kernel-only timing at this request's sequence length: default SDPA, cuDNN, FA3."""
+  import torch
+  import torch.nn.functional as F
+
+  import turbo_opt
+
+  q, k, v = (torch.randn(1, 18, seq_len, 256, device="cuda", dtype=torch.bfloat16) for _ in range(3))
+  reference = F.scaled_dot_product_attention(q, k, v)
+  result: dict = {"seq_len": seq_len}
+  saved = turbo_opt.BACKEND
+  for name in ("sdpa", "cudnn", "fa3"):
+    turbo_opt.BACKEND = name
+    try:
+      out = turbo_opt._attend(q, k, v)
+      err = (out.float() - reference.float()).abs().max().item()
+      for _ in range(3):
+        turbo_opt._attend(q, k, v)
+      start, end = torch.cuda.Event(enable_timing=True), torch.cuda.Event(enable_timing=True)
+      torch.cuda.synchronize()
+      start.record()
+      for _ in range(10):
+        turbo_opt._attend(q, k, v)
+      end.record()
+      torch.cuda.synchronize()
+      ms = start.elapsed_time(end) / 10
+      tflops = 4 * seq_len * seq_len * 256 * 18 / (ms / 1e3) / 1e12
+      result[name] = {"ms": round(ms, 2), "tflops": round(tflops), "max_err_vs_sdpa": round(err, 4)}
+    except Exception as error:  # noqa: BLE001
+      result[name] = f"failed: {type(error).__name__}: {str(error)[:300]}"
+  turbo_opt.BACKEND = saved
+  del q, k, v, reference
+  torch.cuda.empty_cache()
+  return result
+
+
+@app.function(image=fa3_image, gpu=GPU, volumes={WEIGHTS_ROOT: weights}, timeout=1500)
+def fa3_test(image_b64: str, prompt: str, seed: int = 7) -> dict:
+  """Default attention vs FlashAttention 3, same container, per-block compile throughout:
+  bf16 12 steps, then TurboTime merged at 4 and 8 steps."""
+  import time
+  import traceback
+
+  import torch
+
+  import turbo_opt
+  from engine import Engine
+
+  out: dict = {}
+  engine = Engine(f"{WEIGHTS_ROOT}/bf16", "h100-bf16-fa3")
+  pipe = engine.pipe
+  transformer = pipe.conditional_transformer
+  turbo_opt.instrument(pipe)
+  turbo_opt.patch_attention(transformer)
+  try:
+    fa3, _ = _install_fa3()
+    out["fa3_kernel"] = getattr(fa3, "__name__", str(fa3))
+  except Exception as error:  # noqa: BLE001
+    out["fa3_load_error"] = f"{type(error).__name__}: {error}"
+    out["fa3_load_traceback"] = traceback.format_exc()[-3000:]
+  out["torch"] = torch.__version__
+  turbo_opt.compile_blocks(transformer)
+  req = {"prompt": prompt, "images": [image_b64], "long_side": 2048, "seed": seed}
+  out["weights_load_seconds"] = engine.load_seconds
+
+  def stage(backend: str, steps: int, key: str) -> None:
+    turbo_opt.BACKEND = backend
+    try:
+      started = time.time()
+      engine.run({**req, "steps": 1})  # (re)compile for this backend and shape
+      out[f"{key}_warmup_seconds"] = round(time.time() - started, 1)
+      out[key] = engine.run({**req, "steps": steps})
+    except Exception as error:  # noqa: BLE001
+      out[f"{key}_error"] = f"{type(error).__name__}: {error}"
+      out[f"{key}_traceback"] = traceback.format_exc()[-3000:]
+
+  # Sequence length of this request, for the kernel benchmark.
+  seen = {}
+  original = transformer.forward
+
+  def spy(**kwargs):  # noqa: ANN003, ANN202
+    seen["L"] = int(kwargs["segment_ids"].shape[1])
+    return original(**kwargs)
+
+  transformer.forward = spy
+  stage("sdpa", 12, "sdpa_12")
+  transformer.forward = original
+  out["attention_kernels"] = _bench_attention(seen.get("L", 21760))
+  if "fa3_load_error" not in out:
+    stage("fa3", 12, "fa3_12")
+  out["turbo_merge"] = turbo_opt.merge_lora(transformer, f"{WEIGHTS_ROOT}/turbo/{TURBO_LORA_FILE}")
+  for backend in (("fa3", "sdpa") if "fa3_load_error" not in out else ("sdpa",)):
+    for steps in (4, 8):
+      stage(backend, steps, f"{backend}_turbo_{steps}")
+  return out
+
+
+@app.local_entrypoint()
+def run_fa3(image: str, prompt: str, out_dir: str = "results/fa3") -> None:
+  """modal run modal_app.py::run_fa3 --image photo.jpg --prompt "..."
+  Saves each stage's image, summary.json, and pixel differences between matching stages."""
+  import base64
+  import io
+  import json
+  import pathlib
+
+  import numpy as np
+  from PIL import Image
+
+  folder = pathlib.Path(out_dir)
+  folder.mkdir(parents=True, exist_ok=True)
+  data = pathlib.Path(image).read_bytes()
+  result = fa3_test.remote(base64.b64encode(data).decode(), prompt)
+  pixels = {}
+  for key, value in result.items():
+    if isinstance(value, dict) and "images" in value:
+      raw = base64.b64decode(value.pop("images")[0])
+      ext = value.get("format", "jpeg").replace("jpeg", "jpg")
+      (folder / f"{key}.{ext}").write_bytes(raw)
+      value["file"] = f"{key}.{ext}"
+      pixels[key] = np.asarray(Image.open(io.BytesIO(raw)).convert("RGB")).astype(np.int16)
+  diffs = {}
+  for a, b in (("sdpa_12", "fa3_12"), ("sdpa_turbo_4", "fa3_turbo_4"), ("sdpa_turbo_8", "fa3_turbo_8")):
+    if a in pixels and b in pixels and pixels[a].shape == pixels[b].shape:
+      d = np.abs(pixels[a] - pixels[b])
+      diffs[f"{a}_vs_{b}"] = {"mean": round(float(d.mean()), 3), "max": int(d.max()),
+                              "identical": bool((d == 0).all())}
+  result["pixel_diffs"] = diffs
+  (folder / "summary.json").write_text(json.dumps(result, indent=2))
+  print(json.dumps(result, indent=2))
+
+
+@app.function(image=fa3_image, gpu=GPU, volumes={WEIGHTS_ROOT: weights}, timeout=1800)
+def lossless_test(image_b64: str, prompt: str, seed: int = 7, fa3: bool = True, reps: int = 2) -> dict:
+  """Each lossless trick timed on its own and combined, one container, per-block compile,
+  mask-free attention throughout. Every timed stage gets a 1-step warm-up, then `reps`
+  timed runs (the fastest is reported as inference_seconds, all in rep_seconds)."""
+  import time
+  import traceback
+
+  import torch
+
+  import small_wins
+  import turbo_opt
+  from engine import Engine
+
+  out: dict = {}
+  engine = Engine(f"{WEIGHTS_ROOT}/bf16", "h100-bf16-lossless")
+  pipe = engine.pipe
+  transformer = pipe.conditional_transformer
+  turbo_opt.instrument(pipe)
+  small_wins.install(pipe)          # before patch_attention, so its wrapper calls the new forward
+  turbo_opt.patch_attention(transformer)
+  have_fa3 = False
+  if fa3:
+    try:
+      _install_fa3()
+      have_fa3 = True
+    except Exception as error:  # noqa: BLE001
+      out["fa3_load_error"] = f"{type(error).__name__}: {error}"
+  turbo_opt.compile_blocks(transformer)
+  out["torch"] = torch.__version__
+  out["weights_load_seconds"] = engine.load_seconds
+  req = {"prompt": prompt, "images": [image_b64], "long_side": 2048, "seed": seed}
+
+  def stage(key: str, steps: int, cache: bool, skip: bool, backend: str) -> None:
+    small_wins.CACHE, small_wins.SKIP_LAST = cache, skip
+    turbo_opt.BACKEND = backend
+    small_wins.clear()
+    try:
+      started = time.time()
+      engine.run({**req, "steps": 1})
+      out[f"{key}_warmup_seconds"] = round(time.time() - started, 1)
+      runs = [engine.run({**req, "steps": steps}) for _ in range(max(1, reps))]
+      best = min(runs, key=lambda r: r.get("inference_seconds", 1e9))
+      best["rep_seconds"] = [r.get("inference_seconds") for r in runs]
+      best["config"] = {"cache": cache, "skip_last": skip, "attention": backend}
+      for r in runs:
+        if r is not best:
+          r.pop("images", None)
+      out[key] = best
+    except Exception as error:  # noqa: BLE001
+      out[f"{key}_error"] = f"{type(error).__name__}: {error}"
+      out[f"{key}_traceback"] = traceback.format_exc()[-3000:]
+
+  stage("base_12", 12, False, False, "sdpa")
+  stage("cache_12", 12, True, False, "sdpa")
+  stage("skiplast_12", 12, False, True, "sdpa")
+  stage("cache_skiplast_12", 12, True, True, "sdpa")
+  best = "fa3" if have_fa3 else "sdpa"
+  if have_fa3:
+    stage("fa3_12", 12, False, False, "fa3")
+    stage("all_12", 12, True, True, "fa3")
+  out["turbo_merge"] = turbo_opt.merge_lora(transformer, f"{WEIGHTS_ROOT}/turbo/{TURBO_LORA_FILE}")
+  for steps in (4, 8):
+    stage(f"base_turbo_{steps}", steps, False, False, "sdpa")
+    stage(f"all_turbo_{steps}", steps, True, True, best)
+  small_wins.CACHE = small_wins.SKIP_LAST = False
+  return out
+
+
+@app.local_entrypoint()
+def run_lossless(image: str, prompt: str, out_dir: str = "results/lossless", fa3: bool = True,
+                 reps: int = 2) -> None:
+  """modal run modal_app.py::run_lossless --image photo.jpg --prompt "..."
+  Saves each stage's image, summary.json, and pixel differences against the matching base."""
+  import base64
+  import io
+  import json
+  import pathlib
+
+  import numpy as np
+  from PIL import Image
+
+  folder = pathlib.Path(out_dir)
+  folder.mkdir(parents=True, exist_ok=True)
+  data = pathlib.Path(image).read_bytes()
+  result = lossless_test.remote(base64.b64encode(data).decode(), prompt, fa3=fa3, reps=reps)
+  pixels = {}
+  for key, value in result.items():
+    if isinstance(value, dict) and "images" in value:
+      raw = base64.b64decode(value.pop("images")[0])
+      ext = value.get("format", "jpeg").replace("jpeg", "jpg")
+      (folder / f"{key}.{ext}").write_bytes(raw)
+      value["file"] = f"{key}.{ext}"
+      pixels[key] = np.asarray(Image.open(io.BytesIO(raw)).convert("RGB")).astype(np.int16)
+  diffs, speed = {}, {}
+  for key in pixels:
+    base = "base_12" if key.endswith("_12") else ("base_turbo_4" if key.endswith("_4") else "base_turbo_8")
+    if key != base and base in pixels and pixels[key].shape == pixels[base].shape:
+      d = np.abs(pixels[key] - pixels[base])
+      diffs[f"{key}_vs_{base}"] = {"mean": round(float(d.mean()), 3), "max": int(d.max()),
+                                   "identical": bool((d == 0).all())}
+      t0, t1 = result[base]["inference_seconds"], result[key]["inference_seconds"]
+      speed[f"{key}_vs_{base}"] = {"seconds": [t0, t1], "saved": round(t0 - t1, 3),
+                                   "percent": round(100 * (t0 - t1) / t0, 1)}
+  result["pixel_diffs"] = diffs
+  result["speed_vs_base"] = speed
+  (folder / "summary.json").write_text(json.dumps(result, indent=2))
   print(json.dumps(result, indent=2))
 
 
