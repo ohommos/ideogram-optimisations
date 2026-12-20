@@ -30,6 +30,9 @@ IDEOGRAM_COMMIT = "8d4685de27e2ba222dee8c757842c923f4cbb67d"
 COMFY_COMMIT = "aedb322f9891a5360c6bbca79790f03b40c0b40f"
 HERE = os.path.dirname(os.path.abspath(__file__))
 GPU = "H100"
+# Idle time before a container shuts down. 2 s is Modal's minimum (testing phase: no
+# paying for idle GPUs). A request can also ask for an immediate stop: "shutdown_after".
+IDLE_SECONDS = 2
 
 app = modal.App(APP_NAME)
 weights = modal.Volume.from_name("ideogram46-weights", create_if_missing=True)
@@ -98,6 +101,7 @@ download_image = modal.Image.debian_slim(python_version="3.12").pip_install(
   volumes={WEIGHTS_ROOT: weights},
   secrets=[modal.Secret.from_name("huggingface")],
   timeout=3 * 3600,
+  scaledown_window=IDLE_SECONDS,
 )
 def download(which: str = "bf16,fp8,nf4,int8") -> None:
   """Download weights into the volume. Skips the magic-prompt LoRA (not used)."""
@@ -129,7 +133,7 @@ GPU_DEFAULTS = dict(
   gpu=GPU,
   volumes={WEIGHTS_ROOT: weights},
   timeout=900,
-  scaledown_window=180,
+  scaledown_window=IDLE_SECONDS,
   max_containers=1,
   # API_TOKEN: shared with the tester server on the VPS; every request must carry it.
   secrets=[modal.Secret.from_name("ideogram-api")],
@@ -148,7 +152,23 @@ def _authorized_run(engine, req: dict) -> dict:
   token = str(req.pop("token", ""))
   if not hmac.compare_digest(token, os.environ["API_TOKEN"]):
     return {"error": "unauthorized"}
-  return engine.run(req)
+  return _run(engine, req)
+
+
+def _run(engine, req: dict) -> dict:
+  """Run one request. With "shutdown_after": true the container takes no further requests
+  and shuts down as soon as this response is sent (instead of waiting IDLE_SECONDS)."""
+  stop = bool(req.pop("shutdown_after", False))
+  result = engine.run(req)
+  if stop:
+    try:
+      import modal.experimental
+
+      modal.experimental.stop_fetching_inputs()
+      result["container_stopping"] = True
+    except Exception as error:  # noqa: BLE001
+      result["container_stop_error"] = f"{type(error).__name__}: {error}"
+  return result
 
 
 @app.cls(image=pipeline_image, **GPU_DEFAULTS)
@@ -172,7 +192,7 @@ class Bf16:
 
   @modal.method()
   def run(self, req: dict) -> dict:
-    return self.engine.run(req)
+    return _run(self.engine, req)
 
 
 @app.cls(image=pipeline_image, **GPU_DEFAULTS)
@@ -196,7 +216,7 @@ class Fp8:
 
   @modal.method()
   def run(self, req: dict) -> dict:
-    return self.engine.run(req)
+    return _run(self.engine, req)
 
 
 @app.cls(image=pipeline_image, **GPU_DEFAULTS)
@@ -220,7 +240,7 @@ class Nf4:
 
   @modal.method()
   def run(self, req: dict) -> dict:
-    return self.engine.run(req)
+    return _run(self.engine, req)
 
 
 @app.cls(image=comfy_image, **GPU_DEFAULTS)
@@ -244,7 +264,7 @@ class Int8:
 
   @modal.method()
   def run(self, req: dict) -> dict:
-    return self.engine.run(req)
+    return _run(self.engine, req)
 
 
 def _time_2k(engine, steps: int) -> float:
@@ -295,10 +315,11 @@ class Bf16Opt:
 
   @modal.method()
   def run(self, req: dict) -> dict:
-    return self.engine.run(req)
+    return _run(self.engine, req)
 
 
-@app.function(image=turbo_image, gpu=GPU, volumes={WEIGHTS_ROOT: weights}, timeout=1500)
+@app.function(image=turbo_image, gpu=GPU, volumes={WEIGHTS_ROOT: weights}, timeout=1500,
+              scaledown_window=IDLE_SECONDS)
 def compare(image_b64: str, prompt: str, seed: int = 7, turbo: bool = True) -> dict:
   """One-off functional check and speed breakdown on a real photo, same seed throughout.
 
@@ -407,7 +428,8 @@ def run_compare(image: str, prompt: str, out_dir: str = "results/compare", turbo
   print(json.dumps(summary, indent=2))
 
 
-@app.function(image=turbo_image, gpu=GPU, volumes={WEIGHTS_ROOT: weights}, timeout=900)
+@app.function(image=turbo_image, gpu=GPU, volumes={WEIGHTS_ROOT: weights}, timeout=900,
+              scaledown_window=IDLE_SECONDS)
 def turbo_steps(image_b64: str, prompt: str, seed: int = 7, steps: str = "8,4") -> dict:
   """TurboTime at several step counts, fully optimised (same setup as compare's turbo_4):
   mask-free attention + compiled blocks, LoRA merged after compiling."""
@@ -481,7 +503,8 @@ def _compile_whole(transformer, mode: str):
   transformer.forward = forward
 
 
-@app.function(image=turbo_image, gpu=GPU, volumes={WEIGHTS_ROOT: weights}, timeout=1500)
+@app.function(image=turbo_image, gpu=GPU, volumes={WEIGHTS_ROOT: weights}, timeout=1500,
+              scaledown_window=IDLE_SECONDS)
 def turbo_whole(image_b64: str, prompt: str, seed: int = 7, steps: str = "4,8",
                 modes: str = "default,reduce-overhead") -> dict:
   """TurboTime (merged) + mask-free attention, then whole-model compile in each mode:
@@ -607,7 +630,8 @@ def _bench_attention(seq_len: int) -> dict:
   return result
 
 
-@app.function(image=fa3_image, gpu=GPU, volumes={WEIGHTS_ROOT: weights}, timeout=1500)
+@app.function(image=fa3_image, gpu=GPU, volumes={WEIGHTS_ROOT: weights}, timeout=1500,
+              scaledown_window=IDLE_SECONDS)
 def fa3_test(image_b64: str, prompt: str, seed: int = 7) -> dict:
   """Default attention vs FlashAttention 3, same container, per-block compile throughout:
   bf16 12 steps, then TurboTime merged at 4 and 8 steps."""
@@ -703,7 +727,8 @@ def run_fa3(image: str, prompt: str, out_dir: str = "results/fa3") -> None:
   print(json.dumps(result, indent=2))
 
 
-@app.function(image=fa3_image, gpu=GPU, volumes={WEIGHTS_ROOT: weights}, timeout=1800)
+@app.function(image=fa3_image, gpu=GPU, volumes={WEIGHTS_ROOT: weights}, timeout=1800,
+              scaledown_window=IDLE_SECONDS)
 def lossless_test(image_b64: str, prompt: str, seed: int = 7, fa3: bool = True, reps: int = 2) -> dict:
   """Each lossless trick timed on its own and combined, one container, per-block compile,
   mask-free attention throughout. Every timed stage gets a 1-step warm-up, then `reps`
