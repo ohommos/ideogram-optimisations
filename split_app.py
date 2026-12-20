@@ -40,7 +40,9 @@ IDEOGRAM_COMMIT = "8d4685de27e2ba222dee8c757842c923f4cbb67d"
 FA3_REPO = "kernels-community/flash-attn3"
 WEIGHTS_ROOT = "/weights"
 HERE = os.path.dirname(os.path.abspath(__file__))
-ENCODER_GPU = os.environ.get("SPLIT_ENCODER_GPU", "L4")
+# Fallback list: Modal takes the first type with capacity, so a cold start never waits on one
+# GPU type (the first attempt waited >600 s for an L4 that never came).
+ENCODER_GPU = os.environ.get("SPLIT_ENCODER_GPU", "L4,A10G,L40S").split(",")
 IMAGE_GPU = "H100"
 SEED = 7
 SNAPSHOT_GAP = 300  # a snap=False hook running later than this after the build = restored
@@ -129,7 +131,9 @@ class QwenEncoder:
     torch.cuda.synchronize()
     seconds = time.time() - started
     out = split_text.to_bytes(feats)
+    out["nbytes"] = len(out["data"])
     out.update(encode_seconds=round(seconds, 3), container_ready_unix=self.ready_unix,
+               gpu=self.report.get("gpu"), encode_end_unix=time.time(),
                request_start_unix=started, from_snapshot=self.from_snapshot,
                first_request=self.served == 0, report=self.report if self.served == 0 else None)
     self.served += 1
@@ -230,7 +234,8 @@ class ImageModel:
     text: dict = {}
 
     def fetch():  # noqa: ANN202  called by the pipeline when it reaches text encoding
-      text.update(modal.FunctionCall.from_id(call_id).get(timeout=600))
+      text.update(modal.FunctionCall.from_id(call_id).get(timeout=240))
+      text["received_unix"] = time.time()
       return split_text.from_bytes(text)
 
     split_text.PENDING = fetch
@@ -252,7 +257,7 @@ class ImageModel:
 
 # ------------------------------------------------------------------------------- benchmark
 # Modal list prices per second (USD, Dec 2026 web page; check before relying on them).
-PRICE = {"H100": 3.95 / 3600, "L4": 0.80 / 3600, "A10G": 1.10 / 3600, "T4": 0.59 / 3600}
+PRICE = {"H100": 0.001192, "L40S": 0.000553, "A10": 0.000275, "L4": 0.000206}  # modal.com/pricing, Dec 2026
 
 
 @app.local_entrypoint()
@@ -306,7 +311,14 @@ def bench(image: str, prompt: str, builds: int = 4, cold: int = 2, warm: int = 2
       "phases": result.get("phase_seconds"), "peak_gpu_gb": result.get("peak_gpu_memory_gb"),
       "image_from_snapshot": result.get("image_from_snapshot"),
       "encoder_from_snapshot": enc.get("from_snapshot"),
-      "gpus": [result.get("gpu"), (enc.get("report") or {}).get("gpu")],
+      "gpus": [result.get("gpu"), enc.get("gpu")],
+      # field names shared with the site's whole-request charts (image container's view)
+      "until_container_ready": round(img_ready, 2),
+      "ready_to_request": round((result.get("request_start_unix") or 0)
+                                - (result.get("container_ready_unix") or 0), 2),
+      "text_transfer_seconds": round((enc.get("received_unix") or 0)
+                                     - (enc.get("encode_end_unix") or 0), 3),
+      "feature_bytes": enc.get("nbytes"),
       "text_features": result.get("text_features"), "n_text": (enc.get("shape") or [None])[0],
       "image_sha256": hashlib.sha256(raw).hexdigest()[:16],
       "vs_current_best": None if diff is None else {
@@ -337,7 +349,9 @@ def bench(image: str, prompt: str, builds: int = 4, cold: int = 2, warm: int = 2
     img = r["end_to_end"] if r["kind"] == "cold" else r["inference"] + (r["wait_for_text"] or 0)
     enc = (r["encoder_container_ready"] + (r["encode_seconds"] or 0)) if r["kind"] == "cold" \
       else (r["encode_seconds"] or 0)
-    return img * PRICE[IMAGE_GPU] + enc * PRICE.get(ENCODER_GPU, PRICE["L4"])
+    enc_gpu = str((r.get("gpus") or [None, None])[1] or "")
+    enc_price = next((v for k, v in PRICE.items() if k in enc_gpu.upper()), PRICE["L4"])
+    return img * PRICE[IMAGE_GPU] + enc * enc_price
 
   summary = {"encoder_gpu": ENCODER_GPU, "image_gpu": IMAGE_GPU, "calls": len(ok),
              "rows": [{k: r.get(k) for k in ("kind", "end_to_end", "image_container_ready",
