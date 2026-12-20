@@ -1,0 +1,156 @@
+{
+ "ideogram-ai/Ideogram-4.6-dev:text_encoder/": {
+  "total_bytes": 16289587680,
+  "groups": {
+   "embed_tokens": {
+    "bytes": 1244659712,
+    "tensors": 1,
+    "dtypes": {
+     "BF16": 1244659712
+    }
+   },
+   "decoder layers": {
+    "bytes": 13892143104,
+    "tensors": 396,
+    "dtypes": {
+     "BF16": 13892143104
+    }
+   },
+   "other": {
+    "bytes": 8192,
+    "tensors": 1,
+    "dtypes": {
+     "BF16": 8192
+    }
+   },
+   "vision tower": {
+    "bytes": 1152776672,
+    "tensors": 351,
+    "dtypes": {
+     "BF16": 1152776672
+    }
+   }
+  }
+ },
+ "ideogram-ai/Ideogram-4.6-dev-fp8:text_encoder/": {
+  "total_bytes": 8779147168,
+  "groups": {
+   "decoder layers": {
+    "bytes": 6951979008,
+    "tensors": 648,
+    "dtypes": {
+     "F32": 5603328,
+     "BF16": 608256,
+     "F8_E4M3": 6945767424
+    }
+   },
+   "embed_tokens": {
+    "bytes": 1244659712,
+    "tensors": 1,
+    "dtypes": {
+     "BF16": 1244659712
+    }
+   },
+   "vision tower": {
+    "bytes": 582500256,
+    "tensors": 467,
+    "dtypes": {
+     "F32": 1226176,
+     "BF16": 9771488,
+     "F8_E4M3": 571502592
+    }
+   },
+   "other": {
+    "bytes": 8192,
+    "tensors": 1,
+    "dtypes": {
+     "BF16": 8192
+    }
+   }
+  }
+ },
+ "ideogram-ai/Ideogram-4.6-dev-nf4:text_encoder/": {
+  "total_bytes": 5483565868,
+  "groups": {
+   "decoder layers": {
+    "bytes": 3907639332,
+    "tensors": 1152,
+    "dtypes": {
+     "F32": 434126592,
+     "BF16": 608256,
+     "U8": 3472904484
+    }
+   },
+   "embed_tokens": {
+    "bytes": 1244659712,
+    "tensors": 1,
+    "dtypes": {
+     "BF16": 1244659712
+    }
+   },
+   "vision tower": {
+    "bytes": 331258632,
+    "tensors": 699,
+    "dtypes": {
+     "F32": 35726336,
+     "BF16": 9771488,
+     "U8": 285760808
+    }
+   },
+   "other": {
+    "bytes": 8192,
+    "tensors": 1,
+    "dtypes": {
+     "BF16": 8192
+    }
+   }
+  }
+ },
+ "ideogram-ai/Ideogram-4.6-dev-Comfy:text_encoders/qwen3vl_8b_int8_convrot.safetensors": {
+  "total_bytes": 9350657360,
+  "groups": {
+   "lm_head": {
+    "bytes": 622937672,
+    "tensors": 3,
+    "dtypes": {
+     "F32": 607744,
+     "I8": 622329856,
+     "U8": 72
+    }
+   },
+   "embed_tokens": {
+    "bytes": 622937672,
+    "tensors": 3,
+    "dtypes": {
+     "F32": 607744,
+     "I8": 622329856,
+     "U8": 72
+    }
+   },
+   "decoder layers": {
+    "bytes": 6951997152,
+    "tensors": 900,
+    "dtypes": {
+     "F32": 5603328,
+     "BF16": 608256,
+     "I8": 6945767424,
+     "U8": 18144
+    }
+   },
+   "other": {
+    "bytes": 8192,
+    "tensors": 1,
+    "dtypes": {
+     "BF16": 8192
+    }
+   },
+   "vision tower": {
+    "bytes": 1152776672,
+    "tensors": 351,
+    "dtypes": {
+     "BF16": 1152776672
+    }
+   }
+  }
+ }
+}

@@ -24,6 +24,10 @@ input photo next to its outputs and compares each output with that stage's basel
 | `snapshot_trim.py`, `restore_lab.py`, `test_snapshot_trim.py` | Closes torch.compile helper processes before a GPU snapshot and logs memory; separate Modal test app for cold-restore timing; CPU check |
 | `docs/snapshot-restores.md` | How snapshot restores work, where cold-start time goes, stage 10 results, next ideas |
 | `stage11_opts.py`, `stage11_app.py`, `test_stage11_opts.py` | Stage 11 options (measured, not adopted), their test app and CPU check |
+| `encoder_probe.py`, `encoder_mixed.py`, `test_encoder_probe.py` | Stage 12: CPU probe of the Qwen3-VL text encoder (what the image model reads, size per part, quantize / layer-cut error, CPU speed); mixed int4/int8 recipe probe (written, run stopped) |
+| `split_text.py`, `split_app.py`, `test_split_text.py` | Stage 13: text encoder in its own container (encoder GPU + H100 image model, parallel cold starts), separate app `ideogram46-split`; CPU check |
+| `cpu_encoder_app.py` | Stage 14: lossless bf16 encoder on a Modal CPU container |
+| `docs/text-encoder.md` | Text encoder findings (stages 12-14) and options |
 | `make_stage_page.py` | Builds `results/stage-N/index.html`: input, outputs, x10 difference maps vs the baseline, timings |
 | `tester_server.py`, `tester.html` | Password-protected tester page, hosted on the VPS (not on Modal) |
 | `runpod_handler.py`, `Dockerfile` | Early RunPod worker (not used since) |
@@ -42,6 +46,10 @@ input photo next to its outputs and compares each output with that stage's basel
 | stage-9-text-trim-snapback | Text encoder runs on the text tokens only (`text_trim.py`), snapback only on the edited area (`fast_snapback.py`); test app `stage9_app.py` | On top of stage 7: 12 steps 7.64 -> 6.88 s (-9.9%), Turbo 8 5.54 -> 4.78 s (-13.7%). Text encoding 0.69 -> 0.03 s (rounding only: mean 0.2/255). Snapback 0.31 -> 0.24 s on this photo, pixel-identical |
 | stage-10-compile-helpers | Close torch.compile helper processes before the snapshot (`snapshot_trim.py`, now in `Bf16Opt`; tested in `restore_lab.py`); see `docs/snapshot-restores.md` | 18 helpers closed, host memory 6.92 -> 6.42 GB (~1% of a ~42 GB snapshot); restores 21.7 s and 7.3 s vs 24.1 s before, within normal variation; output identical. Harmless, not a real speed-up |
 | stage-11-small-options | Text projection on text rows only, fused MLP input matmul, compiled channels-last VAE decoder, max-autotune blocks, PNG level (`stage11_opts.py`, test app `stage11_app.py`) | **No real gain**: every option within ±3% of stage 9 (separate run) (12 steps 6.77 s, Turbo 8 4.75 s). Fused MLP 0.19 s slower (pixel-identical); autotune picks the default matmuls (+0.04 s, +51 s compile). VAE compile: decode 0.19 -> 0.14 s and 2.5 GB less peak, lost in the noise. Output encoding matters more: PNG 0.86 s, PNG level 1 0.21 s, JPEG 0.01 s. Not adopted |
+
+| stage-12-encoder-probe | CPU-only probe of Qwen3-VL (`encoder_probe.py`, on the VPS); see `docs/text-encoder.md` | Image model reads 13 hidden states spread over **all 36 layers** (0, 3, ..., 33, 35), so no layer can be dropped losslessly; cutting the last 3 adds ~10% feature error. Vision tower (1.15 GB bf16) is never used. Feature error vs fp32: bf16 0.6% (today), int8 1.4%, fp8 2.2%, int4 12.6% (all quantized options **lossy**) |
+| stage-13-split-encoder | Qwen in its own container (fallback L4 / A10G / L40S, got A10), image model alone on H100, both cold-started in parallel (`split_app.py`) | **H100 memory 35.1 -> 18.8 GB** (snapshot ~26 GB). Cold request 15.8-19.9 s end to end (image container ready 5.8-6.9 s, encoder 5.4-9.3 s), but waiting for the text costs 1.6-5 s (Modal call overhead; encoding itself 0.05 s), so **no latency gain yet**. Output rounding only vs stage 9 (mean 0.22/255). $0.012-0.026 per request. Total $1.27 (incl. a first attempt that got no L4) |
+| stage-14-cpu-encoder | Lossless bf16 encoder on a Modal CPU container, 8 cores (`cpu_encoder_app.py`) | **~3 s per typical prompt** (0.17 s per token; 7.6-12.5 s for 45-73 tokens) vs 0.03 s on the GPU. Modal's hosts showed no AMX / AVX-512 BF16. CPU only makes sense on an AMX Xeon (untested, outside Modal). $0.09 |
 
 ### Where a 2K edit's time goes now (stage 9, H100)
 
@@ -77,6 +85,9 @@ of about 0.2 out of 255, the same as running the same code twice.
 | 9 text trim + snapback | yes (`results/stage-9`, page with x10 difference maps) | yes | trim rounding (0.2); snapback identical |
 | 10 compile helpers | no images, image hashes only | yes (same hash every call) | identical |
 | 11 small options | yes (`results/stage-11`, page with x10 difference maps) | yes, vs the stage-9 stack in the same run | edit works in every output; fused MLP identical, others rounding (0.19-0.22) |
+| 12 encoder probe | n/a (CPU, no images) | features vs fp32 reference | numbers only; lossy options flagged |
+| 13 split encoder | yes (`results/stage-13`, page with x10 difference map) | yes, vs the stage-9 best output | edit works; rounding (0.22), same image on all 7 calls |
+| 14 CPU encoder | n/a (encoder timing only) | n/a | timing only |
 
 TurboTime LoRA (`akhaliq/Ideogram-4.6-dev-TurboTime`) has a **non-commercial** licence: test only.
 

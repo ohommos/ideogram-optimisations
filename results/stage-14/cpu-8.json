@@ -1,0 +1,125 @@
+{
+  "cpu": {
+    "logical_cpus_visible": 24,
+    "model": "unknown",
+    "amx_bf16": false,
+    "amx_tile": false,
+    "avx512_bf16": false,
+    "avx512f": false,
+    "affinity_cpus": 24,
+    "cpuid": {
+      "capability": "AVX2",
+      "avx512": false,
+      "avx512_bf16": false,
+      "amx_tile": false,
+      "amx_fp16": false
+    }
+  },
+  "cores_requested": 8.0,
+  "torch": "2.16.0+cpu",
+  "threads": 8,
+  "onednn_isa": "default",
+  "vision_params_dropped": 576388336,
+  "load_seconds": 7.1,
+  "per_prompt": [
+    {
+      "tokens": 9,
+      "seconds": 1.589
+    },
+    {
+      "tokens": 9,
+      "seconds": 1.586
+    },
+    {
+      "tokens": 10,
+      "seconds": 1.933
+    },
+    {
+      "tokens": 13,
+      "seconds": 2.328
+    },
+    {
+      "tokens": 13,
+      "seconds": 2.253
+    },
+    {
+      "tokens": 14,
+      "seconds": 2.452
+    },
+    {
+      "tokens": 14,
+      "seconds": 2.472
+    },
+    {
+      "tokens": 16,
+      "seconds": 2.757
+    },
+    {
+      "tokens": 16,
+      "seconds": 2.83
+    },
+    {
+      "tokens": 17,
+      "seconds": 2.896
+    },
+    {
+      "tokens": 17,
+      "seconds": 2.927
+    },
+    {
+      "tokens": 17,
+      "seconds": 2.934
+    },
+    {
+      "tokens": 18,
+      "seconds": 3.08
+    },
+    {
+      "tokens": 19,
+      "seconds": 3.244
+    },
+    {
+      "tokens": 19,
+      "seconds": 3.271
+    },
+    {
+      "tokens": 21,
+      "seconds": 3.577
+    },
+    {
+      "tokens": 21,
+      "seconds": 3.583
+    },
+    {
+      "tokens": 21,
+      "seconds": 3.589
+    },
+    {
+      "tokens": 23,
+      "seconds": 3.924
+    },
+    {
+      "tokens": 24,
+      "seconds": 4.113
+    },
+    {
+      "tokens": 45,
+      "seconds": 7.632
+    },
+    {
+      "tokens": 55,
+      "seconds": 9.32
+    },
+    {
+      "tokens": 63,
+      "seconds": 10.751
+    },
+    {
+      "tokens": 73,
+      "seconds": 12.518
+    }
+  ],
+  "median_seconds": 3.08,
+  "mean_seconds_le25_tokens": 2.867,
+  "mean_seconds_gt40_tokens": 10.055
+}
