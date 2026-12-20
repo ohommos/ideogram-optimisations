@@ -112,16 +112,32 @@ GPU_DEFAULTS = dict(
   timeout=900,
   scaledown_window=180,
   max_containers=1,
+  # Snapshot the container after the model is loaded on the GPU (Modal GPU memory
+  # snapshots, alpha). Later cold starts restore that state instead of reloading weights.
+  enable_memory_snapshot=True,
+  experimental_options={"enable_gpu_snapshot": True},
 )
+
+
+def _mark_restore(engine) -> None:
+  """Called after the snapshot point. Without a snapshot this runs right after load();
+  after a restore it runs much later than load() finished, so a gap means a restore."""
+  import time
+
+  engine.restored_from_snapshot = time.time() - engine.loaded_at > 15
 
 
 @app.cls(image=pipeline_image, **GPU_DEFAULTS)
 class Bf16:
-  @modal.enter()
+  @modal.enter(snap=True)
   def load(self) -> None:
     from engine import Engine
 
     self.engine = Engine(f"{WEIGHTS_ROOT}/bf16", "h100-bf16")
+
+  @modal.enter(snap=False)
+  def restored(self) -> None:
+    _mark_restore(self.engine)
 
   @modal.method()
   def run(self, req: dict) -> dict:
@@ -130,11 +146,15 @@ class Bf16:
 
 @app.cls(image=pipeline_image, **GPU_DEFAULTS)
 class Fp8:
-  @modal.enter()
+  @modal.enter(snap=True)
   def load(self) -> None:
     from engine import Engine
 
     self.engine = Engine(f"{WEIGHTS_ROOT}/fp8", "h100-fp8")
+
+  @modal.enter(snap=False)
+  def restored(self) -> None:
+    _mark_restore(self.engine)
 
   @modal.method()
   def run(self, req: dict) -> dict:
@@ -143,11 +163,15 @@ class Fp8:
 
 @app.cls(image=pipeline_image, **GPU_DEFAULTS)
 class Nf4:
-  @modal.enter()
+  @modal.enter(snap=True)
   def load(self) -> None:
     from engine import Engine
 
     self.engine = Engine(f"{WEIGHTS_ROOT}/nf4", "h100-nf4")
+
+  @modal.enter(snap=False)
+  def restored(self) -> None:
+    _mark_restore(self.engine)
 
   @modal.method()
   def run(self, req: dict) -> dict:
@@ -156,11 +180,15 @@ class Nf4:
 
 @app.cls(image=comfy_image, **GPU_DEFAULTS)
 class Int8:
-  @modal.enter()
+  @modal.enter(snap=True)
   def load(self) -> None:
     from engine_comfy import ComfyEngine
 
     self.engine = ComfyEngine(f"{WEIGHTS_ROOT}/int8", "h100-int8")
+
+  @modal.enter(snap=False)
+  def restored(self) -> None:
+    _mark_restore(self.engine)
 
   @modal.method()
   def run(self, req: dict) -> dict:
@@ -236,3 +264,22 @@ def smoke(target: str = "h100-bf16", size: int = 1024, image_url: str = "") -> N
     result = TARGETS[target][0]().run.remote(req)
     result.pop("images", None)
     print(attempt, result)
+
+
+@app.local_entrypoint()
+def coldstart(targets: str = "h100-bf16,h100-fp8,h100-nf4,h100-int8") -> None:
+  """Time one request end to end (container start included) per target, 1024 px text-to-image.
+  Stop the app's containers first (modal container stop ...) so each call is a cold start."""
+  import time
+
+  req = {"prompt": "a street poster that says HELLO SITRA in bold red letters, photo",
+         "width": 1024, "height": 1024, "seed": int(time.time())}  # new seed: no ComfyUI cache hit
+  for target in targets.split(","):
+    started = time.time()
+    deployed = modal.Cls.from_name(APP_NAME, TARGETS[target][0].__name__)  # the deployed app, not a temporary copy
+    result = deployed().run.remote(req)
+    total = time.time() - started
+    result.pop("images", None)
+    print(f"{target}: end_to_end={total:.1f}s inference={result.get('inference_seconds')}s "
+          f"restored_from_snapshot={result.get('restored_from_snapshot')} "
+          f"model_load={result.get('model_load_seconds')}s error={result.get('error')}")
