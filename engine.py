@@ -53,6 +53,33 @@ def _encode(image, fmt: str) -> str:
   return base64.b64encode(buffer.getvalue()).decode()
 
 
+def _gray_data_url(width: int, height: int) -> str:
+  import io
+
+  from PIL import Image
+
+  buffer = io.BytesIO()
+  Image.new("RGB", (width, height), (128, 128, 128)).save(buffer, format="PNG")
+  return "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode()
+
+
+def warm_up(engine) -> float:
+  """One-step runs at the sizes the tester uses (1024 and 2K text-to-image, 2K edit), so
+  every GPU kernel is chosen and compiled before the snapshot. The first real request after
+  a restore then runs at warm speed."""
+  started = time.time()
+  for req in (
+    {"prompt": "warm up", "width": 1024, "height": 1024, "steps": 1, "seed": 1},
+    {"prompt": "warm up", "width": 2048, "height": 2048, "steps": 1, "seed": 2},
+    {"prompt": "warm up", "images": [_gray_data_url(2048, 1536)], "long_side": 2048, "steps": 1, "seed": 3},
+  ):
+    result = engine.run(req)
+    if "error" in result:
+      raise RuntimeError(f"warm-up failed: {result['error']}")
+  engine.served = 0
+  return round(time.time() - started, 1)
+
+
 class Engine:
   """Loads the pipeline once per container and serves requests."""
 
@@ -68,14 +95,9 @@ class Engine:
     self.pipe = Ideogram4_6Pipeline.from_pretrained(
       config=config, device="cuda", dtype=torch.bfloat16
     )
-    # One tiny warm-up pass so CUDA kernels are initialised before a snapshot is taken.
-    self.pipe(["warm up"], height=512, width=512, num_steps=1, seed=0,
-              raise_on_caption_issues=False)
-    torch.cuda.synchronize()
     self.load_seconds = round(time.time() - started, 1)
     self.served = 0
-    self.restored_from_snapshot = False
-    self.loaded_at = time.time()
+    self.container_ready_unix = 0.0
     self.gpu_name = torch.cuda.get_device_name(0)
     self.gpu_total_gb = round(torch.cuda.get_device_properties(0).total_memory / 1e9, 1)
 
@@ -156,6 +178,7 @@ class Engine:
       "peak_gpu_memory_gb": round(torch.cuda.max_memory_allocated() / 1e9, 2),
       "peak_memory_note": "PyTorch peak allocated memory during this request",
       "cold_start": first_request,
-      "model_load_seconds": self.load_seconds if first_request and not self.restored_from_snapshot else 0,
-      "restored_from_snapshot": self.restored_from_snapshot,
+      "model_load_seconds": self.load_seconds if first_request else 0,
+      "container_ready_unix": self.container_ready_unix,
+      "request_start_unix": started,
     }

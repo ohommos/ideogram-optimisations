@@ -73,8 +73,7 @@ class ComfyEngine:
       raise RuntimeError(f"ComfyUI warm-up failed: {warm['error']}")
     self.load_seconds = round(time.time() - started, 1)
     self.served = 0
-    self.restored_from_snapshot = False
-    self.loaded_at = time.time()
+    self.container_ready_unix = 0.0
     stats = json.loads(_http("/system_stats"))
     device = stats["devices"][0]
     self.gpu_name = device.get("name", "cuda")
@@ -224,6 +223,7 @@ class ComfyEngine:
       "peak_gpu_memory_gb": peak[0],
       "peak_memory_note": "nvidia-smi memory in use (whole process, includes all loaded models)",
       "cold_start": first_request,
-      "model_load_seconds": self.load_seconds if first_request and not self.restored_from_snapshot else 0,
-      "restored_from_snapshot": self.restored_from_snapshot,
+      "model_load_seconds": self.load_seconds if first_request else 0,
+      "container_ready_unix": self.container_ready_unix,
+      "request_start_unix": started,
     }

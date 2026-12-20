@@ -119,25 +119,25 @@ GPU_DEFAULTS = dict(
 )
 
 
-def _mark_restore(engine) -> None:
-  """Called after the snapshot point. Without a snapshot this runs right after load();
-  after a restore it runs much later than load() finished, so a gap means a restore."""
-  import time
-
-  engine.restored_from_snapshot = time.time() - engine.loaded_at > 15
-
-
 @app.cls(image=pipeline_image, **GPU_DEFAULTS)
 class Bf16:
   @modal.enter(snap=True)
   def load(self) -> None:
-    from engine import Engine
+    from engine import Engine, warm_up
 
     self.engine = Engine(f"{WEIGHTS_ROOT}/bf16", "h100-bf16")
+    warm_up(self.engine)
 
   @modal.enter(snap=False)
   def restored(self) -> None:
-    _mark_restore(self.engine)
+    import time
+
+    self.engine.container_ready_unix = time.time()
+
+  @modal.method()
+  def warm(self) -> dict:
+    """No-op used by the tester page to start (restore) the container ahead of a request."""
+    return {"ready": True, "container_ready_unix": self.engine.container_ready_unix}
 
   @modal.method()
   def run(self, req: dict) -> dict:
@@ -148,13 +148,21 @@ class Bf16:
 class Fp8:
   @modal.enter(snap=True)
   def load(self) -> None:
-    from engine import Engine
+    from engine import Engine, warm_up
 
     self.engine = Engine(f"{WEIGHTS_ROOT}/fp8", "h100-fp8")
+    warm_up(self.engine)
 
   @modal.enter(snap=False)
   def restored(self) -> None:
-    _mark_restore(self.engine)
+    import time
+
+    self.engine.container_ready_unix = time.time()
+
+  @modal.method()
+  def warm(self) -> dict:
+    """No-op used by the tester page to start (restore) the container ahead of a request."""
+    return {"ready": True, "container_ready_unix": self.engine.container_ready_unix}
 
   @modal.method()
   def run(self, req: dict) -> dict:
@@ -165,13 +173,21 @@ class Fp8:
 class Nf4:
   @modal.enter(snap=True)
   def load(self) -> None:
-    from engine import Engine
+    from engine import Engine, warm_up
 
     self.engine = Engine(f"{WEIGHTS_ROOT}/nf4", "h100-nf4")
+    warm_up(self.engine)
 
   @modal.enter(snap=False)
   def restored(self) -> None:
-    _mark_restore(self.engine)
+    import time
+
+    self.engine.container_ready_unix = time.time()
+
+  @modal.method()
+  def warm(self) -> dict:
+    """No-op used by the tester page to start (restore) the container ahead of a request."""
+    return {"ready": True, "container_ready_unix": self.engine.container_ready_unix}
 
   @modal.method()
   def run(self, req: dict) -> dict:
@@ -182,13 +198,22 @@ class Nf4:
 class Int8:
   @modal.enter(snap=True)
   def load(self) -> None:
+    from engine import warm_up
     from engine_comfy import ComfyEngine
 
     self.engine = ComfyEngine(f"{WEIGHTS_ROOT}/int8", "h100-int8")
+    warm_up(self.engine)
 
   @modal.enter(snap=False)
   def restored(self) -> None:
-    _mark_restore(self.engine)
+    import time
+
+    self.engine.container_ready_unix = time.time()
+
+  @modal.method()
+  def warm(self) -> dict:
+    """No-op used by the tester page to start (restore) the container ahead of a request."""
+    return {"ready": True, "container_ready_unix": self.engine.container_ready_unix}
 
   @modal.method()
   def run(self, req: dict) -> dict:
@@ -230,6 +255,15 @@ def web():
   @api.get("/api/targets")
   def targets() -> dict:
     return {name: label for name, (_, label) in TARGETS.items()}
+
+  @api.post("/api/warm")
+  async def warm(req: dict, x_api_key: str | None = Header(default=None)) -> dict:
+    """Start the containers for these targets now, so they are ready when a request comes."""
+    check_key(x_api_key)
+    names = [t for t in (req.get("targets") or list(TARGETS)) if t in TARGETS]
+    for name in names:
+      await TARGETS[name][0]().warm.spawn.aio()
+    return {"warming": names}
 
   @api.post("/api/generate")
   async def generate(req: dict, x_api_key: str | None = Header(default=None)) -> dict:
@@ -280,6 +314,10 @@ def coldstart(targets: str = "h100-bf16,h100-fp8,h100-nf4,h100-int8") -> None:
     result = deployed().run.remote(req)
     total = time.time() - started
     result.pop("images", None)
-    print(f"{target}: end_to_end={total:.1f}s inference={result.get('inference_seconds')}s "
-          f"restored_from_snapshot={result.get('restored_from_snapshot')} "
+    ready = result.get("container_ready_unix") or 0
+    begun = result.get("request_start_unix") or 0
+    print(f"{target}: end_to_end={total:.1f}s "
+          f"until_container_ready={ready - started:.1f}s "   # finding a machine + snapshot restore
+          f"ready_to_request={begun - ready:.1f}s "
+          f"inference={result.get('inference_seconds')}s "
           f"model_load={result.get('model_load_seconds')}s error={result.get('error')}")
