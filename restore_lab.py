@@ -104,7 +104,8 @@ class Bf16OptLean:
     self.engine.container_ready_unix = now
     # snap=False runs right after snap=True when a snapshot is being built, and much later
     # (in a new container) after a restore.
-    self.from_snapshot = now - self.built_unix > 20
+    # Taking the snapshot itself can take over 20 s, so use a wide margin.
+    self.from_snapshot = now - self.built_unix > 300
     self.memory_at_ready = snapshot_trim.memory_report()
 
   @modal.method()

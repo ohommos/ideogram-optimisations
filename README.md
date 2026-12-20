@@ -29,6 +29,7 @@ stage (images, `summary.json`, timing logs) go under `results/stage-N/`.
 | stage-5-bf16-opt | Mask-free attention + per-block compile | 12 steps 13.38 s -> 8.02 s; 2048x2048 21 s -> 9.9 s; output unchanged |
 | stage-6-turbo-wholegraph | TurboTime LoRA, whole-graph compile, CUDA graphs | Turbo 4 steps 3.55 s, 8 steps 5.82 s; whole-graph/CUDA graphs no gain |
 | stage-7-fa3-small-wins | FlashAttention 3, cached projections, last-block skip | All combined: 12 steps 7.99 -> 7.62 s (-4.6%), Turbo 4 3.57 -> 3.41 s, Turbo 8 5.81 -> 5.52 s. Cache and skip pixel-identical; FA3 rounding only (mean 0.24/255) |
+| stage-10-compile-helpers | Close torch.compile helper processes before the snapshot (`restore_lab.py`, separate app) | 18 helpers closed, host memory 6.92 -> 6.42 GB (~1% of a ~42 GB snapshot); restores 21.7 s and 7.3 s vs 24.1 s before, within normal variation; output identical. Harmless, not a real speed-up |
 | stage-8-idle-2s | 2 s idle on all functions (code value; applied live to deployed classes via `update_autoscaler`, no redeploy); `shutdown_after` helper for new classes | snapshots kept. Note: the live override is reset by a deploy; the code value (2 s) now matches, so it persists |
 
 TurboTime LoRA (`akhaliq/Ideogram-4.6-dev-TurboTime`) has a **non-commercial** licence: test only.

@@ -110,7 +110,9 @@ def memory_report() -> dict[str, Any]:
       break
   report.update(_gpu_report())
   if "gpu_used_gb" in report:
-    report["snapshot_proxy_gb"] = round(report["all_anon_gb"] + report["gpu_used_gb"], 2)
+    # Modal's sandbox reports RssAnon as 0, so prefer the container's total memory there.
+    host = report.get("cgroup_memory_gb") or report["all_anon_gb"]
+    report["snapshot_proxy_gb"] = round(host + report["gpu_used_gb"], 2)
   return report
 
 
