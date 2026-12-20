@@ -223,6 +223,39 @@ def build_stage9(out: Path) -> None:
   (out / "index.html").write_text(page("Stage 9: text-encoder trim and fast snapback", body))
 
 
+def build_stage11(out: Path) -> None:
+  s = load("stage-11")
+  keys = ["base_12", "rows_12", "fuse_12", "vae_12", "all_12", "base_turbo_8", "all_turbo_8", "autotune_turbo_8"]
+  diffs = ["diff_rows_12.png", "diff_fuse_12.png", "diff_vae_12.png", "diff_all_12.png", "diff_all_turbo_8.png", "diff_autotune_turbo_8.png"]
+  copy_images("stage-11", out, [f"{k}.jpg" for k in keys] + diffs + ["input.jpg"])
+  rows = []
+  for k in keys:
+    v = s.get(k)
+    if not isinstance(v, dict):
+      continue
+    c = v.get("config", {})
+    sp = next((x for n, x in s.get("speed_vs_base", {}).items() if n.startswith(k + "_vs")), None)
+    rows.append([k, v["steps"], c.get("rows"), c.get("fuse"), c.get("vae"), v["inference_seconds"], phases(v),
+                 (f"{-sp['percent']:+}%" if sp else "base"), v.get("peak_gpu_memory_gb")])
+  png = s.get("png_test", {})
+  body = (el("p", el("b", "Prompt: ") + esc(PROMPT)) + el("p", esc(PHOTO), class_="note")
+          + el("p", "Four more lossless options on top of stage 9: text projection on text rows only (rows), fused MLP input matmul (fuse), "
+                    "compiled channels-last VAE decoder (vae), and max-autotune compile. None gave a measurable gain (all within about 3%, "
+                    "fused MLP 0.19 s slower), so none was adopted. VAE compile cuts decode 0.19 to 0.14 s but is lost in the noise.")
+          + el("p", "Side finding: output encoding matters more. PNG (level 6) " + esc(str(png.get("png_level_6"))) + " s, PNG level 1 "
+                    + esc(str(png.get("png_level_1"))) + " s, JPEG " + esc(str(png.get("jpeg_92"))) + " s per image: return JPEG.")
+          + cards([("input.jpg", "input"), ("base_12.jpg", f"stage 9 base, 12 steps: {secs(s, 'base_12')} s"),
+                   ("all_12.jpg", f"all four options, 12 steps: {secs(s, 'all_12')} s"),
+                   ("autotune_turbo_8.jpg", f"Turbo 8 + max-autotune: {secs(s, 'autotune_turbo_8')} s")])
+          + pair(("base_12.jpg", "previous: stage 9 setup, 12 steps"), ("all_12.jpg", "this stage: all four options, 12 steps"))
+          + checks(s.get("pixel_diffs", {}))
+          + el("h2", "Difference maps vs stage 9 base (x10 amplified)")
+          + cards([(d, d.removeprefix("diff_").removesuffix(".png")) for d in diffs])
+          + el("h2", "Timings") + table(["stage", "steps", "rows", "fuse", "vae", "seconds", "phases (s)", "vs base", "peak GB"], rows)
+          + el("p", esc(f"attention: {s.get('attention')}; max-autotune compile {s.get('autotune_compile_seconds')} s; torch {s.get('torch')}"), class_="note"))
+  (out / "index.html").write_text(page("Stage 11: four more lossless options (no gain, not adopted)", body))
+
+
 def md_to_html(md: str) -> str:
   """Small Markdown subset: headings, tables, bullet lists, paragraphs, inline links/bold/code."""
   refs = dict(re.findall(r"^\[([^\]]+)\]:\s*(\S+)", md, flags=re.M))
@@ -316,7 +349,7 @@ def checks_table() -> str:
   return table(cells[0], cells[1:]) if cells else ""
 
 
-PAGES = {"stage-5": "stage-5/", "stage-6": "stage-6/", "stage-7": "stage-7/", "stage-9": "stage-9/", "stage-10": "stage-10/"}
+PAGES = {"stage-5": "stage-5/", "stage-6": "stage-6/", "stage-7": "stage-7/", "stage-9": "stage-9/", "stage-10": "stage-10/", "stage-11": "stage-11/"}
 
 
 def build_hub(out: Path) -> None:
@@ -368,6 +401,7 @@ def main(out_dir: str) -> None:
   build_stage7(out / "stage-7")
   build_stage9(out / "stage-9")
   build_stage10(out / "stage-10")
+  build_stage11(out / "stage-11")
   build_redirects(out)
   build_hub(out)
   print("built", out)
