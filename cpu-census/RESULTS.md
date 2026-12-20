@@ -6,7 +6,7 @@
 
 ## Summary
 
-- **4 CPU models, from 3 clouds.** 95% of containers were on Azure: AMD EPYC 7V73X (Zen 3 Milan-X, 63%)
+- **5 CPU models, from 3 clouds.** 95% of containers were on Azure: AMD EPYC 7V73X (Zen 3 Milan-X, 63%)
   or AMD EPYC 9V33X (Zen 4 Genoa-X, 32%). The rest: GCP AMD EPYC 7B13 (Zen 3, 4%) and single AWS Intel
   Xeon 8275CL (Cascade Lake) / 8375C (Ice Lake) hosts.
 - **No AMX anywhere.** No Sapphire Rapids / Emerald Rapids / Granite Rapids showed up in 130 draws.
