@@ -33,6 +33,21 @@ stage (images, `summary.json`, timing logs) go under `results/stage-N/`.
 | stage-8-idle-2s | 2 s idle on all functions (code value; applied live to deployed classes via `update_autoscaler`, no redeploy); `shutdown_after` helper for new classes | snapshots kept. Note: the live override is reset by a deploy; the code value (2 s) now matches, so it persists |
 | stage-9-text-trim-snapback | Text encoder runs on the text tokens only (`text_trim.py`), snapback only on the edited area (`fast_snapback.py`); test app `stage9_app.py` | On top of stage 7: 12 steps 7.64 -> 6.88 s (-9.9%), Turbo 8 5.54 -> 4.78 s (-13.7%). Text encoding 0.69 -> 0.03 s (rounding only: mean 0.2/255). Snapback 0.31 -> 0.24 s on this photo, pixel-identical |
 
+### Where a 2K edit's time goes now (stage 9, H100)
+
+| Phase | 12 steps | Turbo 8 |
+|---|---|---|
+| Text encoding | 0.03 s | 0.03 s |
+| Denoising (34 blocks per step) | ~6.4 s | ~4.35 s |
+| VAE decode | 0.19 s | 0.19 s |
+| Snapback (CPU) | 0.24 s | 0.24 s |
+| **Total** | **6.88 s** | **4.78 s** |
+
+The transformer runs at roughly 73% of the H100's bf16 peak, so further lossless gains inside the
+blocks are small. Stages 7 and 9 are test code (`modal run`). They are **not in the deployed
+classes yet**: that needs a deploy, ideally as a separate Modal app so the other variants keep
+their snapshots.
+
 TurboTime LoRA (`akhaliq/Ideogram-4.6-dev-TurboTime`) has a **non-commercial** licence: test only.
 
 ## Setup
