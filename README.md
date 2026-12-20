@@ -53,6 +53,24 @@ blocks are small. Stages 7 and 9 are test code (`modal run`), and stage 10 is in
 not deployed. None of them is **in the deployed classes yet**: that needs a deploy, ideally as a separate Modal app so the other variants keep
 their snapshots.
 
+### Output checks per stage
+
+Rule from stage 5 on: every stage saves the input photo, its output, and a pixel comparison
+against the previous stage (same photo, seed and prompt). "Rounding" means a mean difference
+of about 0.2 out of 255, the same as running the same code twice.
+
+| Stage | Input + output saved | Compared with previous | Result |
+|---|---|---|---|
+| 1 first deploy | no (tester runs not saved) | no | not checked |
+| 2-3 snapshots | no | no | not checked (no math change) |
+| 4 VPS UI | no | no | not checked (no model change) |
+| 5 bf16-opt | yes (`results/stage-5`) | yes (`pixel_diffs.json`, computed afterwards from saved images) | no mask: identical; compile: rounding (0.21) |
+| 6 turbo / whole graph | yes | yes (`pixel_diffs.json`) | whole graph: rounding (0.22); CUDA graphs: identical |
+| 7 FA3 + small wins | yes | yes | cache and skip identical; FA3 rounding (0.24) |
+| 8 idle 2 s | n/a | n/a | settings only |
+| 9 text trim + snapback | yes | yes | trim rounding (0.2); snapback identical |
+| 10 compile helpers | no images, image hashes only | yes (same hash every call) | identical |
+
 TurboTime LoRA (`akhaliq/Ideogram-4.6-dev-TurboTime`) has a **non-commercial** licence: test only.
 
 ## Setup
