@@ -7,14 +7,16 @@
 
 Magic prompt off, no LoRA, 12 steps, same seed handling everywhere.
 
+Only GPU work runs on Modal. The tester page runs on the VPS (tester_server.py) and calls
+the four `generate` HTTPS endpoints below with a shared token.
+
 One-time setup (from this folder):
   modal secret create huggingface HF_TOKEN=hf_...          # token that accepted the Ideogram licenses
-  modal secret create ideogram-tester TESTER_KEY=<any long random string>
+  modal secret create ideogram-api API_TOKEN=<long random string, same as on the VPS>
   modal run modal_app.py::download                          # fills the weights volume, CPU only
   modal deploy modal_app.py
 
-The deploy prints one URL for the `web` function: open it for the tester page,
-or POST JSON to <url>/api/generate.
+The deploy prints one `generate` URL per variant. POST JSON {"token": ..., "prompt": ...}.
 """
 
 from __future__ import annotations
@@ -50,6 +52,7 @@ pipeline_image = (
   .apt_install("git", "libgl1", "libglib2.0-0")
   .pip_install("torch>=2.11", "torchvision")
   .pip_install(f"git+https://github.com/ideogram-oss/ideogram4.6@{IDEOGRAM_COMMIT}")
+  .pip_install("fastapi[standard]")
   .add_local_file(os.path.join(HERE, "engine.py"), "/root/engine.py")
 )
 
@@ -62,14 +65,9 @@ comfy_image = (
   )
   .pip_install("torch>=2.11", "torchvision", "torchaudio")
   .run_commands("pip install -r /opt/ComfyUI/requirements.txt")
+  .pip_install("fastapi[standard]")
   .add_local_file(os.path.join(HERE, "engine.py"), "/root/engine.py")
   .add_local_file(os.path.join(HERE, "engine_comfy.py"), "/root/engine_comfy.py")
-)
-
-web_image = (
-  modal.Image.debian_slim(python_version="3.12")
-  .pip_install("fastapi[standard]")
-  .add_local_file(os.path.join(HERE, "tester.html"), "/root/tester.html")
 )
 
 download_image = modal.Image.debian_slim(python_version="3.12").pip_install(
@@ -112,11 +110,24 @@ GPU_DEFAULTS = dict(
   timeout=900,
   scaledown_window=180,
   max_containers=1,
+  # API_TOKEN: shared with the tester server on the VPS; every request must carry it.
+  secrets=[modal.Secret.from_name("ideogram-api")],
   # Snapshot the container after the model is loaded on the GPU (Modal GPU memory
   # snapshots, alpha). Later cold starts restore that state instead of reloading weights.
   enable_memory_snapshot=True,
   experimental_options={"enable_gpu_snapshot": True},
 )
+
+
+def _authorized_run(engine, req: dict) -> dict:
+  """HTTPS endpoint body. The caller (the tester server on the VPS) sends the shared
+  token in the JSON body as "token"; anything else is refused before touching the GPU."""
+  import hmac
+
+  token = str(req.pop("token", ""))
+  if not hmac.compare_digest(token, os.environ["API_TOKEN"]):
+    return {"error": "unauthorized"}
+  return engine.run(req)
 
 
 @app.cls(image=pipeline_image, **GPU_DEFAULTS)
@@ -134,10 +145,9 @@ class Bf16:
 
     self.engine.container_ready_unix = time.time()
 
-  @modal.method()
-  def warm(self) -> dict:
-    """No-op used by the tester page to start (restore) the container ahead of a request."""
-    return {"ready": True, "container_ready_unix": self.engine.container_ready_unix}
+  @modal.fastapi_endpoint(method="POST")
+  def generate(self, req: dict) -> dict:
+    return _authorized_run(self.engine, req)
 
   @modal.method()
   def run(self, req: dict) -> dict:
@@ -159,10 +169,9 @@ class Fp8:
 
     self.engine.container_ready_unix = time.time()
 
-  @modal.method()
-  def warm(self) -> dict:
-    """No-op used by the tester page to start (restore) the container ahead of a request."""
-    return {"ready": True, "container_ready_unix": self.engine.container_ready_unix}
+  @modal.fastapi_endpoint(method="POST")
+  def generate(self, req: dict) -> dict:
+    return _authorized_run(self.engine, req)
 
   @modal.method()
   def run(self, req: dict) -> dict:
@@ -184,10 +193,9 @@ class Nf4:
 
     self.engine.container_ready_unix = time.time()
 
-  @modal.method()
-  def warm(self) -> dict:
-    """No-op used by the tester page to start (restore) the container ahead of a request."""
-    return {"ready": True, "container_ready_unix": self.engine.container_ready_unix}
+  @modal.fastapi_endpoint(method="POST")
+  def generate(self, req: dict) -> dict:
+    return _authorized_run(self.engine, req)
 
   @modal.method()
   def run(self, req: dict) -> dict:
@@ -210,10 +218,9 @@ class Int8:
 
     self.engine.container_ready_unix = time.time()
 
-  @modal.method()
-  def warm(self) -> dict:
-    """No-op used by the tester page to start (restore) the container ahead of a request."""
-    return {"ready": True, "container_ready_unix": self.engine.container_ready_unix}
+  @modal.fastapi_endpoint(method="POST")
+  def generate(self, req: dict) -> dict:
+    return _authorized_run(self.engine, req)
 
   @modal.method()
   def run(self, req: dict) -> dict:
@@ -226,60 +233,6 @@ TARGETS = {
   "h100-int8": (Int8, "int8 (ComfyUI)"),
   "h100-nf4": (Nf4, "nf4, 4-bit (Ideogram code)"),
 }
-
-
-@app.function(
-  image=web_image,
-  secrets=[modal.Secret.from_name("ideogram-tester")],
-  timeout=1200,
-)
-@modal.concurrent(max_inputs=20)
-@modal.asgi_app()
-def web():
-  import time
-
-  from fastapi import FastAPI, Header, HTTPException
-  from fastapi.responses import HTMLResponse
-
-  api = FastAPI(title="Ideogram 4.6 Dev test endpoints")
-  page = open("/root/tester.html").read()
-
-  def check_key(key: str | None) -> None:
-    if key != os.environ["TESTER_KEY"]:
-      raise HTTPException(status_code=401, detail="wrong or missing x-api-key")
-
-  @api.get("/", response_class=HTMLResponse)
-  def index() -> str:
-    return page
-
-  @api.get("/api/targets")
-  def targets() -> dict:
-    return {name: label for name, (_, label) in TARGETS.items()}
-
-  @api.post("/api/warm")
-  async def warm(req: dict, x_api_key: str | None = Header(default=None)) -> dict:
-    """Start the containers for these targets now, so they are ready when a request comes."""
-    check_key(x_api_key)
-    names = [t for t in (req.get("targets") or list(TARGETS)) if t in TARGETS]
-    for name in names:
-      await TARGETS[name][0]().warm.spawn.aio()
-    return {"warming": names}
-
-  @api.post("/api/generate")
-  async def generate(req: dict, x_api_key: str | None = Header(default=None)) -> dict:
-    check_key(x_api_key)
-    target = req.get("target", "h100-bf16")
-    if target not in TARGETS:
-      raise HTTPException(status_code=400, detail=f"target must be one of {list(TARGETS)}")
-    started = time.time()
-    try:
-      result = await TARGETS[target][0]().run.remote.aio(req)
-    except Exception as error:  # noqa: BLE001
-      result = {"error": f"{type(error).__name__}: {error}", "endpoint": target}
-    result["round_trip_seconds"] = round(time.time() - started, 2)
-    return result
-
-  return api
 
 
 @app.local_entrypoint()
@@ -302,12 +255,12 @@ def smoke(target: str = "h100-bf16", size: int = 1024, image_url: str = "") -> N
 
 @app.local_entrypoint()
 def coldstart(targets: str = "h100-bf16,h100-fp8,h100-nf4,h100-int8") -> None:
-  """Time one request end to end (container start included) per target, 1024 px text-to-image.
+  """Time one request end to end (container start included) per target, 2048 px text-to-image.
   Stop the app's containers first (modal container stop ...) so each call is a cold start."""
   import time
 
   req = {"prompt": "a street poster that says HELLO SITRA in bold red letters, photo",
-         "width": 1024, "height": 1024, "seed": int(time.time())}  # new seed: no ComfyUI cache hit
+         "width": 2048, "height": 2048, "seed": int(time.time())}  # 2K; new seed: no ComfyUI cache hit
   for target in targets.split(","):
     started = time.time()
     deployed = modal.Cls.from_name(APP_NAME, TARGETS[target][0].__name__)  # the deployed app, not a temporary copy

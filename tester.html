@@ -106,25 +106,7 @@ fetch("api/targets").then((r) => r.json()).then((targets) => {
     const c = document.createElement("input"); c.type = "checkbox"; c.value = name; c.checked = true;
     l.appendChild(c); l.appendChild(document.createTextNode(label)); box.appendChild(l);
   });
-  prewarm();
 });
-
-// Pre-warm: start the GPUs for the ticked endpoints while the person is still typing,
-// so Generate hits a ready container. At most once a minute, and only on real activity
-// (page open, typing, ticking a box), so an idle tab doesn't keep GPUs running.
-let lastWarm = 0;
-function prewarm() {
-  if (!keyInput.value || Date.now() - lastWarm < 60000) return;
-  const targets = [...document.querySelectorAll("#targets input:checked")].map((c) => c.value);
-  if (!targets.length) return;
-  lastWarm = Date.now();
-  fetch("api/warm", { method: "POST", headers: { "content-type": "application/json", "x-api-key": keyInput.value }, body: JSON.stringify({ targets }) })
-    .catch(() => {});
-}
-$("prompt").addEventListener("input", prewarm);
-$("files").addEventListener("change", prewarm);
-keyInput.addEventListener("change", prewarm);
-$("targets").addEventListener("change", () => { lastWarm = 0; prewarm(); });
 
 function addLog(r) {
   const tr = document.createElement("tr");

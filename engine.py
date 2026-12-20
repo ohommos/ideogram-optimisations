@@ -77,6 +77,16 @@ def warm_up(engine) -> float:
     if "error" in result:
       raise RuntimeError(f"warm-up failed: {result['error']}")
   engine.served = 0
+  # Give back the activation memory the 2K runs left in PyTorch's cache, so the snapshot
+  # holds only the weights (smaller snapshot = faster restore). Ideogram's pipeline only.
+  try:
+    import torch
+
+    if hasattr(engine, "pipe"):
+      torch.cuda.synchronize()
+      torch.cuda.empty_cache()
+  except Exception:  # noqa: BLE001
+    pass
   return round(time.time() - started, 1)
 
 
