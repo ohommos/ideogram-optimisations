@@ -1,0 +1,566 @@
+[
+  {
+    "kind": "build",
+    "end_to_end": 138.0,
+    "until_container_ready": 125.9,
+    "ready_to_request": 0.1,
+    "inference": 10.49,
+    "gpu": "NVIDIA H100 80GB HBM3",
+    "from_snapshot": true,
+    "helpers_at_ready": 0,
+    "helpers_after_request": 0,
+    "image_sha256": "32292f1433851a23",
+    "error": null,
+    "build_report": {
+      "weights_load_seconds": 61.8,
+      "attention_backend": "sdpa",
+      "attention_ms_at_2k": {
+        "sdpa": 6.78,
+        "flash": 15.76,
+        "cudnn": 7.06,
+        "flash_fa3": "unavailable (ModuleNotFoundError)"
+      },
+      "compiled": "34 transformer blocks (dynamic shapes)",
+      "compile_and_warmup_seconds": 19.6,
+      "optimized_2k_12step_seconds": 9.97,
+      "memory_before_trim": {
+        "process_count": 20,
+        "helper_count": 18,
+        "main_rss_gb": 5.77,
+        "main_anon_gb": 0.0,
+        "helpers_rss_gb": 17.28,
+        "helpers_anon_gb": 0.0,
+        "all_anon_gb": 0.0,
+        "helpers": [
+          {
+            "pid": 40,
+            "cmd": "/usr/local/bin/python /usr/local/lib/python3.12/site-packages/torch/_inductor/compile_worker/__main__.py --pickler=torch._inductor.compile_worker.subproc_pool.S",
+            "rss_mb": 3616.6,
+            "anon_mb": 0.0
+          },
+          {
+            "pid": 55,
+            "cmd": "/usr/local/bin/python /usr/local/lib/python3.12/site-packages/torch/_inductor/compile_worker/__main__.py --pickler=torch._inductor.compile_worker.subproc_pool.S",
+            "rss_mb": 828.5,
+            "anon_mb": 0.0
+          },
+          {
+            "pid": 56,
+            "cmd": "/usr/local/bin/python /usr/local/lib/python3.12/site-packages/torch/_inductor/compile_worker/__main__.py --pickler=torch._inductor.compile_worker.subproc_pool.S",
+            "rss_mb": 828.4,
+            "anon_mb": 0.0
+          },
+          {
+            "pid": 58,
+            "cmd": "/usr/local/bin/python /usr/local/lib/python3.12/site-packages/torch/_inductor/compile_worker/__main__.py --pickler=torch._inductor.compile_worker.subproc_pool.S",
+            "rss_mb": 828.4,
+            "anon_mb": 0.0
+          },
+          {
+            "pid": 60,
+            "cmd": "/usr/local/bin/python /usr/local/lib/python3.12/site-packages/torch/_inductor/compile_worker/__main__.py --pickler=torch._inductor.compile_worker.subproc_pool.S",
+            "rss_mb": 828.4,
+            "anon_mb": 0.0
+          },
+          {
+            "pid": 62,
+            "cmd": "/usr/local/bin/python /usr/local/lib/python3.12/site-packages/torch/_inductor/compile_worker/__main__.py --pickler=torch._inductor.compile_worker.subproc_pool.S",
+            "rss_mb": 828.4,
+            "anon_mb": 0.0
+          },
+          {
+            "pid": 64,
+            "cmd": "/usr/local/bin/python /usr/local/lib/python3.12/site-packages/torch/_inductor/compile_worker/__main__.py --pickler=torch._inductor.compile_worker.subproc_pool.S",
+            "rss_mb": 828.4,
+            "anon_mb": 0.0
+          },
+          {
+            "pid": 66,
+            "cmd": "/usr/local/bin/python /usr/local/lib/python3.12/site-packages/torch/_inductor/compile_worker/__main__.py --pickler=torch._inductor.compile_worker.subproc_pool.S",
+            "rss_mb": 828.4,
+            "anon_mb": 0.0
+          },
+          {
+            "pid": 68,
+            "cmd": "/usr/local/bin/python /usr/local/lib/python3.12/site-packages/torch/_inductor/compile_worker/__main__.py --pickler=torch._inductor.compile_worker.subproc_pool.S",
+            "rss_mb": 828.4,
+            "anon_mb": 0.0
+          },
+          {
+            "pid": 70,
+            "cmd": "/usr/local/bin/python /usr/local/lib/python3.12/site-packages/torch/_inductor/compile_worker/__main__.py --pickler=torch._inductor.compile_worker.subproc_pool.S",
+            "rss_mb": 828.4,
+            "anon_mb": 0.0
+          },
+          {
+            "pid": 72,
+            "cmd": "/usr/local/bin/python /usr/local/lib/python3.12/site-packages/torch/_inductor/compile_worker/__main__.py --pickler=torch._inductor.compile_worker.subproc_pool.S",
+            "rss_mb": 828.4,
+            "anon_mb": 0.0
+          },
+          {
+            "pid": 74,
+            "cmd": "/usr/local/bin/python /usr/local/lib/python3.12/site-packages/torch/_inductor/compile_worker/__main__.py --pickler=torch._inductor.compile_worker.subproc_pool.S",
+            "rss_mb": 828.4,
+            "anon_mb": 0.0
+          },
+          {
+            "pid": 76,
+            "cmd": "/usr/local/bin/python /usr/local/lib/python3.12/site-packages/torch/_inductor/compile_worker/__main__.py --pickler=torch._inductor.compile_worker.subproc_pool.S",
+            "rss_mb": 828.4,
+            "anon_mb": 0.0
+          },
+          {
+            "pid": 78,
+            "cmd": "/usr/local/bin/python /usr/local/lib/python3.12/site-packages/torch/_inductor/compile_worker/__main__.py --pickler=torch._inductor.compile_worker.subproc_pool.S",
+            "rss_mb": 828.4,
+            "anon_mb": 0.0
+          },
+          {
+            "pid": 81,
+            "cmd": "/usr/local/bin/python /usr/local/lib/python3.12/site-packages/torch/_inductor/compile_worker/__main__.py --pickler=torch._inductor.compile_worker.subproc_pool.S",
+            "rss_mb": 828.4,
+            "anon_mb": 0.0
+          },
+          {
+            "pid": 83,
+            "cmd": "/usr/local/bin/python /usr/local/lib/python3.12/site-packages/torch/_inductor/compile_worker/__main__.py --pickler=torch._inductor.compile_worker.subproc_pool.S",
+            "rss_mb": 828.4,
+            "anon_mb": 0.0
+          },
+          {
+            "pid": 85,
+            "cmd": "/usr/local/bin/python /usr/local/lib/python3.12/site-packages/torch/_inductor/compile_worker/__main__.py --pickler=torch._inductor.compile_worker.subproc_pool.S",
+            "rss_mb": 828.4,
+            "anon_mb": 0.0
+          },
+          {
+            "pid": 87,
+            "cmd": "/usr/local/bin/python /usr/local/lib/python3.12/site-packages/torch/_inductor/compile_worker/__main__.py --pickler=torch._inductor.compile_worker.subproc_pool.S",
+            "rss_mb": 828.4,
+            "anon_mb": 0.0
+          }
+        ],
+        "cgroup_memory_gb": 6.92,
+        "gpu_used_gb": 36.04,
+        "torch_allocated_gb": 35.06,
+        "torch_reserved_gb": 35.3,
+        "snapshot_proxy_gb": 36.04
+      },
+      "trim": {
+        "helpers_before": 18,
+        "shutdown_call": "torch._inductor.async_compile.shutdown_compile_workers",
+        "compile_threads": 1,
+        "helpers_after": 0,
+        "leftover": [],
+        "wait_seconds": 0.0
+      },
+      "memory_after_trim": {
+        "process_count": 2,
+        "helper_count": 0,
+        "main_rss_gb": 5.77,
+        "main_anon_gb": 0.0,
+        "helpers_rss_gb": 0.0,
+        "helpers_anon_gb": 0.0,
+        "all_anon_gb": 0.0,
+        "helpers": [],
+        "cgroup_memory_gb": 6.42,
+        "gpu_used_gb": 36.04,
+        "torch_allocated_gb": 35.06,
+        "torch_reserved_gb": 35.3,
+        "snapshot_proxy_gb": 36.04
+      }
+    },
+    "memory_at_ready": {
+      "process_count": 2,
+      "helper_count": 0,
+      "main_rss_gb": 1.9,
+      "main_anon_gb": 0.0,
+      "helpers_rss_gb": 0.0,
+      "helpers_anon_gb": 0.0,
+      "all_anon_gb": 0.0,
+      "helpers": [],
+      "cgroup_memory_gb": 2.97,
+      "gpu_used_gb": 36.04,
+      "torch_allocated_gb": 35.06,
+      "torch_reserved_gb": 35.3,
+      "snapshot_proxy_gb": 36.04
+    }
+  },
+  {
+    "kind": "measured",
+    "end_to_end": 34.5,
+    "until_container_ready": 21.7,
+    "ready_to_request": 0.1,
+    "inference": 10.81,
+    "gpu": "NVIDIA H100 80GB HBM3",
+    "from_snapshot": true,
+    "helpers_at_ready": 0,
+    "helpers_after_request": 0,
+    "image_sha256": "32292f1433851a23",
+    "error": null,
+    "build_report": {
+      "weights_load_seconds": 61.8,
+      "attention_backend": "sdpa",
+      "attention_ms_at_2k": {
+        "sdpa": 6.78,
+        "flash": 15.76,
+        "cudnn": 7.06,
+        "flash_fa3": "unavailable (ModuleNotFoundError)"
+      },
+      "compiled": "34 transformer blocks (dynamic shapes)",
+      "compile_and_warmup_seconds": 19.6,
+      "optimized_2k_12step_seconds": 9.97,
+      "memory_before_trim": {
+        "process_count": 20,
+        "helper_count": 18,
+        "main_rss_gb": 5.77,
+        "main_anon_gb": 0.0,
+        "helpers_rss_gb": 17.28,
+        "helpers_anon_gb": 0.0,
+        "all_anon_gb": 0.0,
+        "helpers": [
+          {
+            "pid": 40,
+            "cmd": "/usr/local/bin/python /usr/local/lib/python3.12/site-packages/torch/_inductor/compile_worker/__main__.py --pickler=torch._inductor.compile_worker.subproc_pool.S",
+            "rss_mb": 3616.6,
+            "anon_mb": 0.0
+          },
+          {
+            "pid": 55,
+            "cmd": "/usr/local/bin/python /usr/local/lib/python3.12/site-packages/torch/_inductor/compile_worker/__main__.py --pickler=torch._inductor.compile_worker.subproc_pool.S",
+            "rss_mb": 828.5,
+            "anon_mb": 0.0
+          },
+          {
+            "pid": 56,
+            "cmd": "/usr/local/bin/python /usr/local/lib/python3.12/site-packages/torch/_inductor/compile_worker/__main__.py --pickler=torch._inductor.compile_worker.subproc_pool.S",
+            "rss_mb": 828.4,
+            "anon_mb": 0.0
+          },
+          {
+            "pid": 58,
+            "cmd": "/usr/local/bin/python /usr/local/lib/python3.12/site-packages/torch/_inductor/compile_worker/__main__.py --pickler=torch._inductor.compile_worker.subproc_pool.S",
+            "rss_mb": 828.4,
+            "anon_mb": 0.0
+          },
+          {
+            "pid": 60,
+            "cmd": "/usr/local/bin/python /usr/local/lib/python3.12/site-packages/torch/_inductor/compile_worker/__main__.py --pickler=torch._inductor.compile_worker.subproc_pool.S",
+            "rss_mb": 828.4,
+            "anon_mb": 0.0
+          },
+          {
+            "pid": 62,
+            "cmd": "/usr/local/bin/python /usr/local/lib/python3.12/site-packages/torch/_inductor/compile_worker/__main__.py --pickler=torch._inductor.compile_worker.subproc_pool.S",
+            "rss_mb": 828.4,
+            "anon_mb": 0.0
+          },
+          {
+            "pid": 64,
+            "cmd": "/usr/local/bin/python /usr/local/lib/python3.12/site-packages/torch/_inductor/compile_worker/__main__.py --pickler=torch._inductor.compile_worker.subproc_pool.S",
+            "rss_mb": 828.4,
+            "anon_mb": 0.0
+          },
+          {
+            "pid": 66,
+            "cmd": "/usr/local/bin/python /usr/local/lib/python3.12/site-packages/torch/_inductor/compile_worker/__main__.py --pickler=torch._inductor.compile_worker.subproc_pool.S",
+            "rss_mb": 828.4,
+            "anon_mb": 0.0
+          },
+          {
+            "pid": 68,
+            "cmd": "/usr/local/bin/python /usr/local/lib/python3.12/site-packages/torch/_inductor/compile_worker/__main__.py --pickler=torch._inductor.compile_worker.subproc_pool.S",
+            "rss_mb": 828.4,
+            "anon_mb": 0.0
+          },
+          {
+            "pid": 70,
+            "cmd": "/usr/local/bin/python /usr/local/lib/python3.12/site-packages/torch/_inductor/compile_worker/__main__.py --pickler=torch._inductor.compile_worker.subproc_pool.S",
+            "rss_mb": 828.4,
+            "anon_mb": 0.0
+          },
+          {
+            "pid": 72,
+            "cmd": "/usr/local/bin/python /usr/local/lib/python3.12/site-packages/torch/_inductor/compile_worker/__main__.py --pickler=torch._inductor.compile_worker.subproc_pool.S",
+            "rss_mb": 828.4,
+            "anon_mb": 0.0
+          },
+          {
+            "pid": 74,
+            "cmd": "/usr/local/bin/python /usr/local/lib/python3.12/site-packages/torch/_inductor/compile_worker/__main__.py --pickler=torch._inductor.compile_worker.subproc_pool.S",
+            "rss_mb": 828.4,
+            "anon_mb": 0.0
+          },
+          {
+            "pid": 76,
+            "cmd": "/usr/local/bin/python /usr/local/lib/python3.12/site-packages/torch/_inductor/compile_worker/__main__.py --pickler=torch._inductor.compile_worker.subproc_pool.S",
+            "rss_mb": 828.4,
+            "anon_mb": 0.0
+          },
+          {
+            "pid": 78,
+            "cmd": "/usr/local/bin/python /usr/local/lib/python3.12/site-packages/torch/_inductor/compile_worker/__main__.py --pickler=torch._inductor.compile_worker.subproc_pool.S",
+            "rss_mb": 828.4,
+            "anon_mb": 0.0
+          },
+          {
+            "pid": 81,
+            "cmd": "/usr/local/bin/python /usr/local/lib/python3.12/site-packages/torch/_inductor/compile_worker/__main__.py --pickler=torch._inductor.compile_worker.subproc_pool.S",
+            "rss_mb": 828.4,
+            "anon_mb": 0.0
+          },
+          {
+            "pid": 83,
+            "cmd": "/usr/local/bin/python /usr/local/lib/python3.12/site-packages/torch/_inductor/compile_worker/__main__.py --pickler=torch._inductor.compile_worker.subproc_pool.S",
+            "rss_mb": 828.4,
+            "anon_mb": 0.0
+          },
+          {
+            "pid": 85,
+            "cmd": "/usr/local/bin/python /usr/local/lib/python3.12/site-packages/torch/_inductor/compile_worker/__main__.py --pickler=torch._inductor.compile_worker.subproc_pool.S",
+            "rss_mb": 828.4,
+            "anon_mb": 0.0
+          },
+          {
+            "pid": 87,
+            "cmd": "/usr/local/bin/python /usr/local/lib/python3.12/site-packages/torch/_inductor/compile_worker/__main__.py --pickler=torch._inductor.compile_worker.subproc_pool.S",
+            "rss_mb": 828.4,
+            "anon_mb": 0.0
+          }
+        ],
+        "cgroup_memory_gb": 6.92,
+        "gpu_used_gb": 36.04,
+        "torch_allocated_gb": 35.06,
+        "torch_reserved_gb": 35.3,
+        "snapshot_proxy_gb": 36.04
+      },
+      "trim": {
+        "helpers_before": 18,
+        "shutdown_call": "torch._inductor.async_compile.shutdown_compile_workers",
+        "compile_threads": 1,
+        "helpers_after": 0,
+        "leftover": [],
+        "wait_seconds": 0.0
+      },
+      "memory_after_trim": {
+        "process_count": 2,
+        "helper_count": 0,
+        "main_rss_gb": 5.77,
+        "main_anon_gb": 0.0,
+        "helpers_rss_gb": 0.0,
+        "helpers_anon_gb": 0.0,
+        "all_anon_gb": 0.0,
+        "helpers": [],
+        "cgroup_memory_gb": 6.42,
+        "gpu_used_gb": 36.04,
+        "torch_allocated_gb": 35.06,
+        "torch_reserved_gb": 35.3,
+        "snapshot_proxy_gb": 36.04
+      }
+    },
+    "memory_at_ready": {
+      "process_count": 2,
+      "helper_count": 0,
+      "main_rss_gb": 1.9,
+      "main_anon_gb": 0.0,
+      "helpers_rss_gb": 0.0,
+      "helpers_anon_gb": 0.0,
+      "all_anon_gb": 0.0,
+      "helpers": [],
+      "cgroup_memory_gb": 1.86,
+      "gpu_used_gb": 36.04,
+      "torch_allocated_gb": 35.06,
+      "torch_reserved_gb": 35.3,
+      "snapshot_proxy_gb": 36.04
+    }
+  },
+  {
+    "kind": "measured",
+    "end_to_end": 19.1,
+    "until_container_ready": 7.3,
+    "ready_to_request": 0.1,
+    "inference": 10.56,
+    "gpu": "NVIDIA H100 80GB HBM3",
+    "from_snapshot": true,
+    "helpers_at_ready": 0,
+    "helpers_after_request": 0,
+    "image_sha256": "32292f1433851a23",
+    "error": null,
+    "build_report": {
+      "weights_load_seconds": 61.8,
+      "attention_backend": "sdpa",
+      "attention_ms_at_2k": {
+        "sdpa": 6.78,
+        "flash": 15.76,
+        "cudnn": 7.06,
+        "flash_fa3": "unavailable (ModuleNotFoundError)"
+      },
+      "compiled": "34 transformer blocks (dynamic shapes)",
+      "compile_and_warmup_seconds": 19.6,
+      "optimized_2k_12step_seconds": 9.97,
+      "memory_before_trim": {
+        "process_count": 20,
+        "helper_count": 18,
+        "main_rss_gb": 5.77,
+        "main_anon_gb": 0.0,
+        "helpers_rss_gb": 17.28,
+        "helpers_anon_gb": 0.0,
+        "all_anon_gb": 0.0,
+        "helpers": [
+          {
+            "pid": 40,
+            "cmd": "/usr/local/bin/python /usr/local/lib/python3.12/site-packages/torch/_inductor/compile_worker/__main__.py --pickler=torch._inductor.compile_worker.subproc_pool.S",
+            "rss_mb": 3616.6,
+            "anon_mb": 0.0
+          },
+          {
+            "pid": 55,
+            "cmd": "/usr/local/bin/python /usr/local/lib/python3.12/site-packages/torch/_inductor/compile_worker/__main__.py --pickler=torch._inductor.compile_worker.subproc_pool.S",
+            "rss_mb": 828.5,
+            "anon_mb": 0.0
+          },
+          {
+            "pid": 56,
+            "cmd": "/usr/local/bin/python /usr/local/lib/python3.12/site-packages/torch/_inductor/compile_worker/__main__.py --pickler=torch._inductor.compile_worker.subproc_pool.S",
+            "rss_mb": 828.4,
+            "anon_mb": 0.0
+          },
+          {
+            "pid": 58,
+            "cmd": "/usr/local/bin/python /usr/local/lib/python3.12/site-packages/torch/_inductor/compile_worker/__main__.py --pickler=torch._inductor.compile_worker.subproc_pool.S",
+            "rss_mb": 828.4,
+            "anon_mb": 0.0
+          },
+          {
+            "pid": 60,
+            "cmd": "/usr/local/bin/python /usr/local/lib/python3.12/site-packages/torch/_inductor/compile_worker/__main__.py --pickler=torch._inductor.compile_worker.subproc_pool.S",
+            "rss_mb": 828.4,
+            "anon_mb": 0.0
+          },
+          {
+            "pid": 62,
+            "cmd": "/usr/local/bin/python /usr/local/lib/python3.12/site-packages/torch/_inductor/compile_worker/__main__.py --pickler=torch._inductor.compile_worker.subproc_pool.S",
+            "rss_mb": 828.4,
+            "anon_mb": 0.0
+          },
+          {
+            "pid": 64,
+            "cmd": "/usr/local/bin/python /usr/local/lib/python3.12/site-packages/torch/_inductor/compile_worker/__main__.py --pickler=torch._inductor.compile_worker.subproc_pool.S",
+            "rss_mb": 828.4,
+            "anon_mb": 0.0
+          },
+          {
+            "pid": 66,
+            "cmd": "/usr/local/bin/python /usr/local/lib/python3.12/site-packages/torch/_inductor/compile_worker/__main__.py --pickler=torch._inductor.compile_worker.subproc_pool.S",
+            "rss_mb": 828.4,
+            "anon_mb": 0.0
+          },
+          {
+            "pid": 68,
+            "cmd": "/usr/local/bin/python /usr/local/lib/python3.12/site-packages/torch/_inductor/compile_worker/__main__.py --pickler=torch._inductor.compile_worker.subproc_pool.S",
+            "rss_mb": 828.4,
+            "anon_mb": 0.0
+          },
+          {
+            "pid": 70,
+            "cmd": "/usr/local/bin/python /usr/local/lib/python3.12/site-packages/torch/_inductor/compile_worker/__main__.py --pickler=torch._inductor.compile_worker.subproc_pool.S",
+            "rss_mb": 828.4,
+            "anon_mb": 0.0
+          },
+          {
+            "pid": 72,
+            "cmd": "/usr/local/bin/python /usr/local/lib/python3.12/site-packages/torch/_inductor/compile_worker/__main__.py --pickler=torch._inductor.compile_worker.subproc_pool.S",
+            "rss_mb": 828.4,
+            "anon_mb": 0.0
+          },
+          {
+            "pid": 74,
+            "cmd": "/usr/local/bin/python /usr/local/lib/python3.12/site-packages/torch/_inductor/compile_worker/__main__.py --pickler=torch._inductor.compile_worker.subproc_pool.S",
+            "rss_mb": 828.4,
+            "anon_mb": 0.0
+          },
+          {
+            "pid": 76,
+            "cmd": "/usr/local/bin/python /usr/local/lib/python3.12/site-packages/torch/_inductor/compile_worker/__main__.py --pickler=torch._inductor.compile_worker.subproc_pool.S",
+            "rss_mb": 828.4,
+            "anon_mb": 0.0
+          },
+          {
+            "pid": 78,
+            "cmd": "/usr/local/bin/python /usr/local/lib/python3.12/site-packages/torch/_inductor/compile_worker/__main__.py --pickler=torch._inductor.compile_worker.subproc_pool.S",
+            "rss_mb": 828.4,
+            "anon_mb": 0.0
+          },
+          {
+            "pid": 81,
+            "cmd": "/usr/local/bin/python /usr/local/lib/python3.12/site-packages/torch/_inductor/compile_worker/__main__.py --pickler=torch._inductor.compile_worker.subproc_pool.S",
+            "rss_mb": 828.4,
+            "anon_mb": 0.0
+          },
+          {
+            "pid": 83,
+            "cmd": "/usr/local/bin/python /usr/local/lib/python3.12/site-packages/torch/_inductor/compile_worker/__main__.py --pickler=torch._inductor.compile_worker.subproc_pool.S",
+            "rss_mb": 828.4,
+            "anon_mb": 0.0
+          },
+          {
+            "pid": 85,
+            "cmd": "/usr/local/bin/python /usr/local/lib/python3.12/site-packages/torch/_inductor/compile_worker/__main__.py --pickler=torch._inductor.compile_worker.subproc_pool.S",
+            "rss_mb": 828.4,
+            "anon_mb": 0.0
+          },
+          {
+            "pid": 87,
+            "cmd": "/usr/local/bin/python /usr/local/lib/python3.12/site-packages/torch/_inductor/compile_worker/__main__.py --pickler=torch._inductor.compile_worker.subproc_pool.S",
+            "rss_mb": 828.4,
+            "anon_mb": 0.0
+          }
+        ],
+        "cgroup_memory_gb": 6.92,
+        "gpu_used_gb": 36.04,
+        "torch_allocated_gb": 35.06,
+        "torch_reserved_gb": 35.3,
+        "snapshot_proxy_gb": 36.04
+      },
+      "trim": {
+        "helpers_before": 18,
+        "shutdown_call": "torch._inductor.async_compile.shutdown_compile_workers",
+        "compile_threads": 1,
+        "helpers_after": 0,
+        "leftover": [],
+        "wait_seconds": 0.0
+      },
+      "memory_after_trim": {
+        "process_count": 2,
+        "helper_count": 0,
+        "main_rss_gb": 5.77,
+        "main_anon_gb": 0.0,
+        "helpers_rss_gb": 0.0,
+        "helpers_anon_gb": 0.0,
+        "all_anon_gb": 0.0,
+        "helpers": [],
+        "cgroup_memory_gb": 6.42,
+        "gpu_used_gb": 36.04,
+        "torch_allocated_gb": 35.06,
+        "torch_reserved_gb": 35.3,
+        "snapshot_proxy_gb": 36.04
+      }
+    },
+    "memory_at_ready": {
+      "process_count": 2,
+      "helper_count": 0,
+      "main_rss_gb": 1.9,
+      "main_anon_gb": 0.0,
+      "helpers_rss_gb": 0.0,
+      "helpers_anon_gb": 0.0,
+      "all_anon_gb": 0.0,
+      "helpers": [],
+      "cgroup_memory_gb": 1.86,
+      "gpu_used_gb": 36.04,
+      "torch_allocated_gb": 35.06,
+      "torch_reserved_gb": 35.3,
+      "snapshot_proxy_gb": 36.04
+    }
+  }
+]
