@@ -27,6 +27,7 @@ input photo next to its outputs and compares each output with that stage's basel
 | `encoder_probe.py`, `encoder_mixed.py`, `test_encoder_probe.py` | Stage 12: CPU probe of the Qwen3-VL text encoder (what the image model reads, size per part, quantize / layer-cut error, CPU speed); mixed int4/int8 recipe probe (written, run stopped) |
 | `split_text.py`, `split_app.py`, `test_split_text.py` | Stage 13: text encoder in its own container (encoder GPU + H100 image model, parallel cold starts), separate app `ideogram46-split`; CPU check |
 | `cpu_encoder_app.py` | Stage 14: lossless bf16 encoder on a Modal CPU container |
+| `gpu_bench_app.py` | Final12 stack on L40S, A100 80GB, B200 and H100 with compile and GPU snapshots: cold starts and warm 2K edits per GPU, separate app `ideogram46-gpubench` |
 | `docs/text-encoder.md` | Text encoder findings (stages 12-14) and options |
 | `make_stage_page.py` | Builds `results/stage-N/index.html`: input, outputs, x10 difference maps vs the baseline, timings |
 | `tester_server.py`, `tester.html` | Password-protected tester page, hosted on the VPS (not on Modal) |
