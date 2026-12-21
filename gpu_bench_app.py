@@ -176,7 +176,7 @@ def build(label: str):
   transformer = pipe.conditional_transformer
   major, minor = torch.cuda.get_device_capability(0)
   report: dict = {"weights_load_seconds": engine.load_seconds, "steps": 12,
-                  "capability": f"sm{major}{minor}", "torch": torch.__version__}
+                  "capability": f"sm{major}{minor}", "torch": str(torch.__version__)}
   torch.backends.cudnn.benchmark = True
   turbo_opt.instrument(pipe)
   text_trim.install(pipe)

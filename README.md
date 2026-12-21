@@ -108,3 +108,16 @@ TurboTime LoRA (`akhaliq/Ideogram-4.6-dev-TurboTime`) has a **non-commercial** l
 Secrets live in Modal (`huggingface`, `ideogram-api`) and in a `.env` next to `tester_server.py`
 (chmod 600). They are never committed. See the docstrings at the top of `modal_app.py` and
 `tester_server.py`.
+
+## GPU comparison (`gpu_bench_app.py`, app `ideogram46-gpubench`, 2026-12-21)
+
+Final12 stack (12 steps, 2K edit, compile, GPU snapshots), 20 photos warm, then a batch sweep until out of memory.
+
+| GPU | Attention | Warm median (min-max) | GPU cost per image | Restore end to end | Largest batch (peak GB) | Batch effect |
+|---|---|---|---|---|---|---|
+| B200 | SDPA (FA4 needs flash-attn, not tested) | 3.66 s (3.57-6.54) | $0.0076 | 36 s, 45 s (one rebuild 76 s) | 14 (162.0) | 3.60 -> 3.51 s per image |
+| H100 | FA3 | 7.03 s (6.88-12.57) | $0.0084 | 57 s, 16 s, 26 s | 4 (71.3) | 6.94 -> 6.85 s |
+| A100 80GB | SDPA flash | 22.1 s (21.8-40.3) | $0.0165 | 56 s, 31 s (PCIe card rebuilt: 174 s) | 4 (71.3) | 21.98 -> 21.83 s |
+| L40S 48GB | - | does not fit: snapshot build ran out of memory at the 2K warm-up | - | - | - | - |
+
+Batching gives no per-image saving on any GPU. Each extra 2K image needs ~9 GB on top of ~35 GB. Modal's A100-80GB class can land on SXM4 or PCIe, each needing its own snapshot. Spend $4.35.
