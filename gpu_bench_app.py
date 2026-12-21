@@ -13,7 +13,8 @@ Per GPU, in parallel across GPUs:
   1. first cold call (builds the snapshot), then N cold calls after the container has stopped,
      each one 2K edit, timed end to end from this machine. A call counts as restored from the
      snapshot when the engine was built before the call was sent.
-  2. one warm call: all 20 photos in turn, then batch sizes on the first photo.
+  2. one warm call: all 20 photos in turn, then a batch sweep on the first photo (BATCH_PLAN,
+     stops at the first out-of-memory).
 
   modal deploy gpu_bench_app.py
   modal run gpu_bench_app.py::compare --gpus L40S,A100,B200,H100 --colds 3
@@ -30,6 +31,14 @@ IDEOGRAM_COMMIT = "8d4685de27e2ba222dee8c757842c923f4cbb67d"
 FA3_REPO = "kernels-community/flash-attn3"
 WEIGHTS_ROOT = "/weights"
 HERE = os.path.dirname(os.path.abspath(__file__))
+# Batch sweep per GPU, until memory runs out. On H100 batch 4 peaked at 71.3 GB (~9.4 GB per
+# extra 2K image on top of ~35 GB), so 80 GB cards stop at 4-5 and a B200 (~180 GB) near 15.
+BATCH_PLAN = {
+  "L40S": [1, 2],
+  "A100": [1, 2, 3, 4, 5],
+  "H100": [1, 2, 3, 4, 5],
+  "B200": [1, 2, 4, 6, 8, 10, 12, 14, 16, 18],
+}
 # Modal list prices, GPU only, USD per second (modal.com/pricing, Dec 2026)
 PRICE_PER_SECOND = {"L40S": 0.000553, "A100": 0.000747, "H100": 0.001192, "B200": 0.002081}
 
@@ -157,6 +166,9 @@ def build(label: str):
   import turbo_opt
   from engine import Engine
 
+  import engine as engine_module
+
+  engine_module.MAX_BATCH = 32  # the serving cap is 8; the B200 sweep goes past it
   started_build = time.time()
   engine = Engine(f"{WEIGHTS_ROOT}/bf16", label)
   engine.default_steps = 12
@@ -241,11 +253,13 @@ def _bench(engine, items: list[dict], batch_sizes: list[int], seed: int) -> dict
     warm = engine.run({**req, "steps": 1})  # compile / allocate at this batch size, untimed
     if "error" in warm:
       out["batches"].append({"batch": size, "error": warm["error"]})
-      continue
+      break  # out of memory: every larger batch fails too
     result = engine.run(req)
     result.pop("images", None)
     result.pop("build_report", None)
     out["batches"].append(result)
+    if "error" in result:
+      break
   return out
 
 
@@ -371,7 +385,7 @@ def _run_gpu(name: str, items: list[dict], colds: int, gap: int, batch_sizes: li
 
 @app.local_entrypoint()
 def compare(gpus: str = "L40S,A100,B200,H100", colds: int = 3, gap: int = 45,
-            batch_sizes: str = "1,2,4", manifest: str = "final-photos/manifest.json",
+            batch_sizes: str = "auto", manifest: str = "final-photos/manifest.json",
             out_dir: str = "results/gpu-compare") -> None:
   """All GPUs in parallel: cold starts (first builds the snapshot), then one warm run each."""
   import json
@@ -383,10 +397,11 @@ def compare(gpus: str = "L40S,A100,B200,H100", colds: int = 3, gap: int = 45,
   photos = json.loads(pathlib.Path(manifest).read_text())
   base = pathlib.Path(manifest).parent
   items = [{"prompt": p["prompt"], "image": _shrink(str(base / p["file"]))} for p in photos]
-  sizes = [int(s) for s in batch_sizes.split(",") if s]
   names = [g for g in gpus.split(",") if g]
+  fixed = [int(s) for s in batch_sizes.split(",") if s] if batch_sizes != "auto" else None
   with ThreadPoolExecutor(len(names)) as pool:
-    futures = {n: pool.submit(_run_gpu, n, items, colds, gap, sizes, folder) for n in names}
+    futures = {n: pool.submit(_run_gpu, n, items, colds, gap, fixed or BATCH_PLAN[n], folder)
+               for n in names}
     results = {n: f.result() for n, f in futures.items()}
   (folder / "summary.json").write_text(json.dumps({"photos": photos, "gpus": results}, indent=2))
   print("saved", folder / "summary.json")
